@@ -104,6 +104,7 @@ public class NewMeetGUI {
                 var length = poolLength.getSelection().getActionCommand();
                 var  numberLanes = laneSelection.getSelectedItem();
                 String meetDate = dateChooser.getText();
+                String defaultPath = meetName;
 
 
                 Main.print("Name: " + meetName);
@@ -111,7 +112,7 @@ public class NewMeetGUI {
                 Main.print("Number of Lanes: " + (String) numberLanes);
                 Main.print("Meet Date: " + meetDate);
 
-               writeFile(meetName, length, (String) numberLanes, meetDate);
+               writeFile(defaultPath, meetName, length, (String) numberLanes, meetDate);
 
             }
         });
@@ -128,10 +129,10 @@ public class NewMeetGUI {
         meetSetupFrame.setVisible(true);
     }
 
-    public static void writeFile(String fileName, String poolLength, String numberLanes, String date){
+    public static void writeFile(String path, String fileName, String poolLength, String numberLanes, String date){
         try {
             // Create the file
-            File file = new File(fileName + ".swim");
+            File file = new File(path + ".swim");
 
             if (file.createNewFile()) {
                 System.out.println("File created: " + file.getName());
@@ -152,7 +153,7 @@ public class NewMeetGUI {
             System.out.println("Data successfully written!");
 
         } catch (IOException e) {
-            System.out.println("An error occurred.");
+            System.err.println("An error occurred.");
             e.printStackTrace();
         }
     }
