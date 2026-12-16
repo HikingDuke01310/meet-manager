@@ -1,1 +1,0 @@
-rootProject.name = "Meet-Manager-1.0"
