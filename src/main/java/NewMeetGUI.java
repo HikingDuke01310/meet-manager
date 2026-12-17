@@ -1,11 +1,8 @@
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import com.toedter.calendar.JDateChooser;
 
 import java.io.*;
-import java.nio.file.Files;
-import java.util.Date;
 public class NewMeetGUI {
 
     public static void newMeet(Dimension MainFrameSize){
@@ -90,6 +87,17 @@ public class NewMeetGUI {
         meetSetupPanel.add(dateChooser);
         meetSetupPanel.add(dateLabel);
 
+        /* PATH */
+
+        JTextField path = new JTextField();
+        JLabel pathLabel = new JLabel("Enter FULL path to save meet file: ");
+
+        path.setBounds(810, 400, 250, 50);
+        pathLabel.setBounds(600, 400, 400, 50);
+
+        meetSetupPanel.add(path);
+        meetSetupPanel.add(pathLabel);
+
         /* SUBMIT BUTTON */
 
         JButton submit = new JButton("Submit");
@@ -104,7 +112,7 @@ public class NewMeetGUI {
                 var length = poolLength.getSelection().getActionCommand();
                 var  numberLanes = laneSelection.getSelectedItem();
                 String meetDate = dateChooser.getText();
-                String defaultPath = meetName;
+                String defaultPath = path.getText();
 
 
                 Main.print("Name: " + meetName);
@@ -132,7 +140,7 @@ public class NewMeetGUI {
     public static void writeFile(String path, String fileName, String poolLength, String numberLanes, String date){
         try {
             // Create the file
-            File file = new File(path + ".swim");
+            File file = new File(path, fileName + ".swim");
 
             if (file.createNewFile()) {
                 System.out.println("File created: " + file.getName());

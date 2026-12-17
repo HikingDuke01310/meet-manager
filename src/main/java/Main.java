@@ -3,7 +3,7 @@ import java.awt.*;
 import java.awt.event.*;
 
 public class Main {
-     public void main(String[] args) {
+      void main(String[] args) {
          // Setup
         JFrame frame = new JFrame("Free Meet Manager 1.0");
         frame.setSize(1280, 720);
