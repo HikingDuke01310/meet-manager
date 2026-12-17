@@ -35,14 +35,33 @@ tasks.register('Mac', Exec) {
     def mainJar = tasks.jar.archiveFile.get().asFile.name
 
     commandLine(
-        'jpackage',
-        '--type', 'app-image',
-        '--name', appName,
-        '--input', layout.buildDirectory
+            'jpackage',
+            '--type', 'app-image',
+            '--name', appName,
+            '--input', layout.buildDirectory
             .dir("install/${project.name}/lib").get().asFile.absolutePath,
-        '--main-jar', mainJar,
-        '--main-class', application.mainClass.get(),
-        '--dest', layout.buildDirectory
-            .dir('macos').get().asFile.absolutePath
+            '--main-jar', mainJar,
+            '--main-class', application.mainClass.get(),
+            '--dest', layout.buildDirectory
+            .dir('MacOS').get().asFile.absolutePath
     )
 }
+    // Build a Windows application
+    tasks.register('Win', Exec) {
+        dependsOn 'installDist'
+
+        def winAppName = 'Free Meet Manager'
+        def winMainJar = tasks.jar.archiveFile.get().asFile.name
+
+        commandLine(
+                'jpackage',
+                '--type', 'exe',
+                '--name', winAppName,
+                '--input', layout.buildDirectory
+                .dir("install/${project.name}/lib").get().asFile.absolutePath,
+                '--main-jar', winMainJar,
+                '--main-class', application.mainClass.get(),
+                '--dest', layout.buildDirectory
+                .dir('win').get().asFile.absolutePath
+        )
+    }
