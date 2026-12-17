@@ -24,6 +24,7 @@ public class Main {
          int openMeetYOffset = (int) Math.floor((newMeetYOffset-22.5) + newMeetHeight);
 
 
+
         //Scaling
          mainPanel.addComponentListener(new ComponentAdapter() {
              @Override

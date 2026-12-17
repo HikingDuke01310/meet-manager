@@ -136,15 +136,20 @@ public class NewMeetGUI {
         });
 
 
-        /* WINDOW RESIZING MANAGER */
-
-
-
         /* FINAL SETUP */
         meetSetupPanel.add(meetNameLabel);
         meetSetupPanel.add(meetNameTextField);
         meetSetupPanel.setLayout(null);
         meetSetupFrame.setVisible(true);
+
+        meetSetupPanel.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                //Resizer.resize(meetSetupPanel, meetNameLabel, 100, 100, 150, 100);
+                //Resizer.resize(meetSetupPanel, poolLengthLabel, 100, 200, 150, 100);
+            }
+        });
+
     }
 
     public static void writeFile(String path, String fileName, String poolLength, String numberLanes, String date){

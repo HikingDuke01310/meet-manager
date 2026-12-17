@@ -14,6 +14,10 @@ public class MeetInterface {
 
         meetUI.setVisible(true);
 
+        /* SETTING UP JPANEL */
+
+        /* SET UP MAIN UI*/
+
 
 
 
