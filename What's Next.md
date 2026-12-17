@@ -1,6 +1,6 @@
 # What's Next (High Priotity):
 
-1) Window Scaling on all of the .java files except for Main.java
+1) ~~Window Scaling on all of the .java files~~
 2) Adding the main UI where events can be created
 3) Adding the spreadsheet manager
 4) Allowing for .swim files to be opened
@@ -19,4 +19,4 @@
 
 1) Colors & Boxes
 2) Web UI (GDPR compliant)
-3) Potentially linking to meet manager interfaces
+3) Potentially linking to timing interfaces
