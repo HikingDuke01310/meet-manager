@@ -122,6 +122,16 @@ public class NewMeetGUI {
 
                writeFile(defaultPath, meetName, length, (String) numberLanes, meetDate);
 
+               MeetInterface.showMeetInterface(meetSetupFrame.getSize());
+
+                meetSetupFrame.getContentPane().removeAll();
+                meetSetupFrame.setVisible(false);
+
+
+
+
+
+
             }
         });
 
