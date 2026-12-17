@@ -5,13 +5,21 @@ import java.awt.event.*;
 import java.io.*;
 public class NewMeetGUI {
 
+    // Smallest window size that still keeps every element clear of its
+    // neighbours; below this the fixed-size components would crowd together.
+    private static final int MIN_WIDTH = 1024;
+    private static final int MIN_HEIGHT = 576;
+
     public static void newMeet(Dimension MainFrameSize){
         JFrame meetSetupFrame = new JFrame("General Setup");
 
         /* SETUP JFRAME AND JPANEL */
 
         meetSetupFrame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        meetSetupFrame.setSize(MainFrameSize.width, MainFrameSize.height);
+        meetSetupFrame.setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));
+        meetSetupFrame.setSize(
+                Math.max(MainFrameSize.width, MIN_WIDTH),
+                Math.max(MainFrameSize.height, MIN_HEIGHT));
         JPanel meetSetupPanel = new JPanel();
         meetSetupFrame.add(meetSetupPanel);
 
@@ -72,7 +80,7 @@ public class NewMeetGUI {
         laneSelection.addItem("9 lanes");
         laneSelection.addItem("10 lanes");
 
-        laneSelection.setBounds(300, 300, 150, 100);
+        laneSelection.setBounds(300, 336, 150, 28);
 
         meetSetupPanel.add(laneSelection);
 
@@ -92,7 +100,7 @@ public class NewMeetGUI {
         JTextField path = new JTextField();
         JLabel pathLabel = new JLabel("Enter FULL path to save meet file: ");
 
-        path.setBounds(810, 400, 250, 50);
+        path.setBounds(810, 400, 200, 50);
         pathLabel.setBounds(600, 400, 400, 50);
 
         meetSetupPanel.add(path);
@@ -101,7 +109,7 @@ public class NewMeetGUI {
         /* SUBMIT BUTTON */
 
         JButton submit = new JButton("Submit");
-        submit.setBounds(500, 500, 400, 100);
+        submit.setBounds(500, 500, 360, 80);
 
         meetSetupPanel.add(submit);
 
@@ -140,15 +148,54 @@ public class NewMeetGUI {
         meetSetupPanel.add(meetNameLabel);
         meetSetupPanel.add(meetNameTextField);
         meetSetupPanel.setLayout(null);
-        meetSetupFrame.setVisible(true);
 
+        // Attach the listener BEFORE the frame is shown, so the panel's initial
+        // layout event is always seen and the design-size baseline is captured
+        // from the original bounds (not from the user's first resize).
         meetSetupPanel.addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                //Resizer.resize(meetSetupPanel, meetNameLabel, 100, 100, 150, 100);
-                //Resizer.resize(meetSetupPanel, poolLengthLabel, 100, 200, 150, 100);
+                // Each call keeps the component's original size and moves it
+                // proportionally with the panel.
+                Resizer.resize(meetSetupPanel, meetNameLabel, 100, 100, 150, 100);
+                Resizer.resize(meetSetupPanel, meetNameTextField, 250, 125, 150, 50);
+                // Keep each text field right beside its label instead of letting
+                // the gap between them grow as the window gets wider.
+                meetNameTextField.setLocation(meetNameLabel.getX() + (250 - 100), meetNameTextField.getY());
+                Resizer.resize(meetSetupPanel, poolLengthLabel, 100, 200, 150, 100);
+                Resizer.resize(meetSetupPanel, SC, 300, 200, 200, 50);
+                Resizer.resize(meetSetupPanel, LC, 500, 200, 200, 50);
+                Resizer.resize(meetSetupPanel, SCyd, 300, 250, 200, 50);
+                Resizer.resize(meetSetupPanel, LCyd, 500, 250, 200, 50);
+                // Keep the right-hand radios a fixed 200px from the left-hand
+                // ones so the two columns never crowd each other on narrow windows.
+                LC.setLocation(SC.getX() + (500 - 300), LC.getY());
+                LCyd.setLocation(SCyd.getX() + (500 - 300), LCyd.getY());
+                Resizer.resize(meetSetupPanel, laneSelection, 300, 336, 150, 28);
+                Resizer.resize(meetSetupPanel, dateLabel, 100, 400, 250, 50);
+                Resizer.resize(meetSetupPanel, dateChooser, 300, 400, 250, 50);
+                // Keep each text field right beside its label instead of letting
+                // the gap between them grow as the window gets wider.
+                dateChooser.setLocation(dateLabel.getX() + (300 - 100), dateChooser.getY());
+                Resizer.resize(meetSetupPanel, pathLabel, 600, 400, 400, 50);
+                Resizer.resize(meetSetupPanel, path, 810, 400, 250, 50);
+                // On narrow windows keep the path pair to the right of the date
+                // field so the two rows never run into each other.
+                int minPathLabelX = dateChooser.getX() + dateChooser.getWidth() + 16;
+                if (pathLabel.getX() < minPathLabelX) {
+                    pathLabel.setLocation(minPathLabelX, pathLabel.getY());
+                }
+                // Keep the path field right beside its label.
+                path.setLocation(pathLabel.getX() + (810 - 600), path.getY());
+                Resizer.resize(meetSetupPanel, submit, 500, 500, 360, 80);
+                // Never let the button hang off the panel.
+                submit.setLocation(
+                        Math.max(8, Math.min(submit.getX(), meetSetupPanel.getWidth() - submit.getWidth() - 8)),
+                        Math.max(8, Math.min(submit.getY(), meetSetupPanel.getHeight() - submit.getHeight() - 8)));
             }
         });
+
+        meetSetupFrame.setVisible(true);
 
     }
 

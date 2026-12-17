@@ -3,10 +3,15 @@ import java.awt.*;
 import java.awt.event.*;
 
 public class Main {
+      // Keep the window from shrinking so small that its buttons crowd or clip.
+      private static final int MIN_WIDTH = 1024;
+      private static final int MIN_HEIGHT = 576;
+
       void main(String[] args) {
          // Setup
         JFrame frame = new JFrame("Free Meet Manager 1.0");
         frame.setSize(1280, 720);
+        frame.setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         JPanel mainPanel = new JPanel();
         mainPanel.setLayout(null);
