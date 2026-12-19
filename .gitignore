@@ -44,3 +44,8 @@ bin/
 
 ### Other ###
 *.lock
+### IntelliJ (whole folder) ###
+.idea/
+
+### Generated files ###
+output/
