@@ -5,7 +5,6 @@ import java.awt.event.*;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 
 public class NewMeetGUI {
 
@@ -102,7 +101,7 @@ public class NewMeetGUI {
         /* PATH */
 
         JTextField path = new JTextField();
-        JLabel pathLabel = new JLabel("Enter FULL path to save meet file: ");
+        JLabel pathLabel = new JLabel("Enter save folder: ");
 
         path.setBounds(810, 400, 200, 50);
         pathLabel.setBounds(600, 400, 400, 50);
@@ -231,9 +230,9 @@ public class NewMeetGUI {
 
     public static boolean writeFile(String path, String fileName, String poolLength, String numberLanes, String date){
         try {
-            // The typed path is a folder; make sure it really exists before
-            // trying to write into it.
-            Path directory = Paths.get(path).toAbsolutePath();
+            // The typed path is a folder; "~" is expanded to the home folder
+            // and we make sure the folder really exists before writing.
+            Path directory = Main.expandUserPath(path).toAbsolutePath();
 
             if (!Files.isDirectory(directory)) {
                 Main.showError(

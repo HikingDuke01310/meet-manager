@@ -230,6 +230,35 @@ public class Main {
     }
 
     /**
+     * Turns user-typed paths into a real path, expanding a leading "~" to the
+     * current user's home folder so "~/meets" works instead of
+     * "/Users/username/meets". Every other form is left as typed.
+     */
+    public static Path expandUserPath(String rawPath) {
+
+        String text = rawPath == null ? "" : rawPath.trim();
+
+        if (text.equals("~")
+                || text.startsWith("~/")
+                || text.startsWith("~\\")) {
+
+            String home = System.getProperty("user.home", ".");
+
+            String rest = text.length() > 1 ? text.substring(2) : "";
+
+            if (rest.isEmpty()) {
+                return Paths.get(home);
+            }
+
+            // On Windows the separator may be "\" while the home path uses "\"
+            // too; resolving a relative path either way is safe.
+            return Paths.get(home).resolve(rest);
+        }
+
+        return Paths.get(text);
+    }
+
+    /**
      * Chooses a folder the application is allowed to write to. Inside a .app
      * the working directory is "/", so relative paths are not usable.
      */
@@ -240,7 +269,7 @@ public class Main {
         // lands next to it.
         if (saveDirectory != null && !saveDirectory.isBlank()) {
 
-            Path chosen = Paths.get(saveDirectory).toAbsolutePath();
+            Path chosen = expandUserPath(saveDirectory).toAbsolutePath();
 
             if (Files.isDirectory(chosen) && Files.isWritable(chosen)) {
                 return chosen;
