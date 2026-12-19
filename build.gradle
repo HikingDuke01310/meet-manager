@@ -11,12 +11,25 @@ repositories {
     mavenCentral()
 }
 
+def libreOfficeJava =
+        System.getenv("LIBREOFFICE_JAVA")
+                ?: "${System.getProperty('user.home')}/Applications/LibreOffice.app/Contents/Resources/java"
 dependencies {
     testImplementation platform('org.junit:junit-bom:6.0.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     implementation 'com.toedter:jcalendar:1.4'
+    implementation 'org.apache.poi:poi-ooxml:6.0.1'
+    implementation fileTree(
+            dir: libreOfficeJava,
+            include: [
+                    "juh.jar",
+                    "jurt.jar",
+                    "ridl.jar",
+                    "unoil.jar"
+            ]
+    )
 }
 
 application {

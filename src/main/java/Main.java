@@ -2,6 +2,9 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 
+import java.nio.*;
+import java.nio.file.Path;
+
 public class Main {
       // Keep the window from shrinking so small that its buttons crowd or clip.
       private static final int MIN_WIDTH = 1024;
@@ -95,6 +98,52 @@ public class Main {
             frame.getContentPane().repaint();
         }
     }
+
+
+    public static void genEventSheet(String name, String date){
+
+        Path source = Path.of("src", "MasterEventSheet.xlsx");
+        Path destination = Path.of("output", name + ".xlsx");
+
+        try {
+
+            WorkbookCopier copier = new WorkbookCopier();
+
+            System.out.println("==================================");
+            System.out.println("     EXCEL WORKBOOK REBUILDER");
+            System.out.println("==================================");
+
+            System.out.println("Analysing original workbook...");
+
+            WorkbookBlueprint blueprint = copier.analyse(source);
+
+            System.out.println("Analysis completed.");
+            System.out.println("Worksheets found: " + blueprint.sheets.size());
+
+            System.out.println("Reconstructing workbook...");
+
+            copier.setCellValue(blueprint, "Sheet1", "B1", name);
+            copier.setCellValue(blueprint, "Sheet1", "B2", date);
+            copier.generate(blueprint, destination);
+
+            System.out.println("----------------------------------");
+            System.out.println("Workbook successfully recreated!");
+            System.out.println("Output: " + destination.toAbsolutePath());
+            System.out.println("----------------------------------");
+
+        } catch (Exception e) {
+
+            System.err.println("ERROR: Workbook reconstruction failed.");
+
+            e.printStackTrace();
+        }
+
+
+    }
+
+
+
+
 
 
     public static void print(String Text) {
