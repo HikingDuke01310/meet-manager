@@ -25,12 +25,17 @@ public class WorkbookCopier {
 
     WorkbookBlueprint analyse(Path source) throws Exception {
 
+        try (InputStream input = Files.newInputStream(source)) {
+
+            return analyse(input);
+        }
+    }
+
+    WorkbookBlueprint analyse(InputStream input) throws Exception {
+
         WorkbookBlueprint blueprint = new WorkbookBlueprint();
 
-        try (
-                InputStream input = Files.newInputStream(source);
-                Workbook workbook = WorkbookFactory.create(input)
-        ) {
+        try (Workbook workbook = WorkbookFactory.create(input)) {
 
             for (int i = 0; i < workbook.getNumCellStyles(); i++) {
 

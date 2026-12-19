@@ -46,6 +46,13 @@ tasks.register('Mac', Exec) {
 
     def appName = 'Free Meet Manager'
     def mainJar = tasks.jar.archiveFile.get().asFile.name
+    def destDir = layout.buildDirectory.dir('MacOS').get().asFile
+
+    // jpackage refuses to write into an existing app image, so remove the
+    // previous build first.
+    doFirst {
+        delete new File(destDir, appName + '.app')
+    }
 
     commandLine(
             'jpackage',
@@ -55,8 +62,7 @@ tasks.register('Mac', Exec) {
             .dir("install/${project.name}/lib").get().asFile.absolutePath,
             '--main-jar', mainJar,
             '--main-class', application.mainClass.get(),
-            '--dest', layout.buildDirectory
-            .dir('MacOS').get().asFile.absolutePath
+            '--dest', destDir.absolutePath
     )
 }
     // Build a Windows application
@@ -65,6 +71,11 @@ tasks.register('Mac', Exec) {
 
         def winAppName = 'Free Meet Manager'
         def winMainJar = tasks.jar.archiveFile.get().asFile.name
+        def winDestDir = layout.buildDirectory.dir('win').get().asFile
+
+        doFirst {
+            delete new File(winDestDir, winAppName + '.exe')
+        }
 
         commandLine(
                 'jpackage',
@@ -74,7 +85,6 @@ tasks.register('Mac', Exec) {
                 .dir("install/${project.name}/lib").get().asFile.absolutePath,
                 '--main-jar', winMainJar,
                 '--main-class', application.mainClass.get(),
-                '--dest', layout.buildDirectory
-                .dir('win').get().asFile.absolutePath
+                '--dest', winDestDir.absolutePath
         )
     }

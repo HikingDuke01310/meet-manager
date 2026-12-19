@@ -3,6 +3,10 @@ import java.awt.*;
 import java.awt.event.*;
 
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
 public class NewMeetGUI {
 
     // Smallest window size that still keeps every element clear of its
@@ -116,30 +120,56 @@ public class NewMeetGUI {
         submit.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-               String meetName = meetNameTextField.getText();
-                var length = poolLength.getSelection().getActionCommand();
-                var  numberLanes = laneSelection.getSelectedItem();
-                String meetDate = dateChooser.getText();
-                String defaultPath = path.getText();
+               String meetName = meetNameTextField.getText().trim();
+                ButtonModel selection = poolLength.getSelection();
+                String length = selection == null ? null : selection.getActionCommand();
+                var numberLanes = (String) laneSelection.getSelectedItem();
+                String meetDate = dateChooser.getText().trim();
+                String defaultPath = path.getText().trim();
 
+                if (meetName.isEmpty()) {
+                    Main.showError("Please enter a meet name.");
+                    return;
+                }
+
+                if (length == null) {
+                    Main.showError("Please choose a pool length.");
+                    return;
+                }
+
+                if (meetDate.isEmpty()) {
+                    Main.showError("Please enter the meet date (DD/MM/YYYY).");
+                    return;
+                }
+
+                if (defaultPath.isEmpty()) {
+                    Main.showError("Please enter the full path to the folder where the meet file should be saved.");
+                    return;
+                }
 
                 Main.print("Name: " + meetName);
                 Main.print("Pool Length:" + length);
-                Main.print("Number of Lanes: " + (String) numberLanes);
+                Main.print("Number of Lanes: " + numberLanes);
                 Main.print("Meet Date: " + meetDate);
 
-               writeFile(defaultPath, meetName, length, (String) numberLanes, meetDate);
+                if (!writeFile(defaultPath, meetName, length, numberLanes, meetDate)) {
+                    return;
+                }
 
-               Main.genEventSheet(meetName, meetDate);
+                Path sheet = Main.genEventSheet(meetName, meetDate, defaultPath);
 
                 meetSetupFrame.getContentPane().removeAll();
                 meetSetupFrame.setVisible(false);
 
-
-
-
-
-
+                if (sheet != null) {
+                    JOptionPane.showMessageDialog(
+                            null,
+                            "Meet file and event spreadsheet created.\n\nSpreadsheet:\n"
+                                    + sheet.toAbsolutePath(),
+                            "Free Meet Manager",
+                            JOptionPane.INFORMATION_MESSAGE
+                    );
+                }
             }
         });
 
@@ -199,10 +229,28 @@ public class NewMeetGUI {
 
     }
 
-    public static void writeFile(String path, String fileName, String poolLength, String numberLanes, String date){
+    public static boolean writeFile(String path, String fileName, String poolLength, String numberLanes, String date){
         try {
+            // The typed path is a folder; make sure it really exists before
+            // trying to write into it.
+            Path directory = Paths.get(path).toAbsolutePath();
+
+            if (!Files.isDirectory(directory)) {
+                Main.showError(
+                        "The folder does not exist:\n" + directory
+                );
+                return false;
+            }
+
+            if (!Files.isWritable(directory)) {
+                Main.showError(
+                        "The folder is not writable:\n" + directory
+                );
+                return false;
+            }
+
             // Create the file
-            File file = new File(path, fileName + ".swim");
+            File file = new File(directory.toFile(), fileName + ".swim");
 
             if (file.createNewFile()) {
                 System.out.println("File created: " + file.getName());
@@ -211,20 +259,27 @@ public class NewMeetGUI {
             }
 
             // Write data to the file
-            FileWriter writer = new FileWriter(file);
+            try (FileWriter writer = new FileWriter(file)) {
 
-            writer.write(fileName + "\n");
-            writer.write(poolLength + "\n");
-            writer.write(numberLanes + "\n");
-            writer.write(date + "\n");
-
-            writer.close();
+                writer.write(fileName + "\n");
+                writer.write(poolLength + "\n");
+                writer.write(numberLanes + "\n");
+                writer.write(date + "\n");
+            }
 
             System.out.println("Data successfully written!");
 
+            return true;
+
         } catch (IOException e) {
+
             System.err.println("An error occurred.");
+
             e.printStackTrace();
+
+            Main.showError("Could not create the meet file.\n\n" + e.getMessage());
+
+            return false;
         }
     }
 
