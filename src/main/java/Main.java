@@ -26,7 +26,7 @@ public class Main {
 
       // Characters that cannot be used in folder or file names, plus spaces.
       private static final Pattern ILLEGAL_NAME_CHARACTERS =
-              Pattern.compile("[\\\\/:*?\"<>| ]");
+              Pattern.compile("[\\\\/:*?\"<>.| ]");
 
       void main(String[] args) {
          // Setup
@@ -89,6 +89,8 @@ public class Main {
 
      }
     public void newMeet(JFrame frame, Dimension sizeOfFrame){
+         boolean fullscreen = isFullscreen(frame);
+
          clearScreen(frame, 0);
          print("New Meet Created \n \n");
         JPanel newMeetPanel = new JPanel();
@@ -98,13 +100,46 @@ public class Main {
         clearScreen(frame, 1);
         clearScreen(frame, 0);
 
-        NewMeetGUI.newMeet(sizeOfFrame);
-
-        clearScreen(frame, 1);
-
+        // Hide the previous window before opening the next one, so the new
+        // window can take focus properly (especially when the previous window
+        // was in fullscreen).
         frame.setVisible(false);
 
+        NewMeetGUI.newMeet(sizeOfFrame, fullscreen);
 
+
+    }
+
+    /**
+     * True when the frame is maximized or in fullscreen mode. On macOS the
+     * green fullscreen button can fill the screen without setting
+     * MAXIMIZED_BOTH, so the screen bounds are checked as a fallback too.
+     */
+    public static boolean isFullscreen(JFrame frame) {
+
+        if (frame == null) {
+            return false;
+        }
+
+        if ((frame.getExtendedState() & Frame.MAXIMIZED_BOTH)
+                == Frame.MAXIMIZED_BOTH) {
+            return true;
+        }
+
+        GraphicsConfiguration config = frame.getGraphicsConfiguration();
+
+        if (config == null) {
+            return false;
+        }
+
+        if (config.getDevice().getFullScreenWindow() == frame) {
+            return true;
+        }
+
+        Rectangle screen = config.getBounds();
+
+        return frame.getWidth() >= screen.width
+                && frame.getHeight() >= screen.height;
     }
 
     public void clearScreen(JFrame frame, int func){
@@ -367,7 +402,7 @@ public class Main {
         showMessage(message, JOptionPane.INFORMATION_MESSAGE);
     }
 
-    private static void showMessage(String message, int type) {
+    public static void showMessage(String message, int type) {
 
         Runnable show = () -> JOptionPane.showMessageDialog(
                 null,

@@ -13,7 +13,7 @@ public class NewMeetGUI {
     private static final int MIN_WIDTH = 1024;
     private static final int MIN_HEIGHT = 576;
 
-    public static void newMeet(Dimension MainFrameSize){
+    public static void newMeet(Dimension MainFrameSize, boolean fullscreen){
         JFrame meetSetupFrame = new JFrame("General Setup");
 
         /* SETUP JFRAME AND JPANEL */
@@ -23,6 +23,14 @@ public class NewMeetGUI {
         meetSetupFrame.setSize(
                 Math.max(MainFrameSize.width, MIN_WIDTH),
                 Math.max(MainFrameSize.height, MIN_HEIGHT));
+
+        // Apply fullscreen before showing the window so the maximized state
+        // sticks when the previous window was fullscreen too.
+        if (fullscreen) {
+            meetSetupFrame.setExtendedState(
+                    meetSetupFrame.getExtendedState() | Frame.MAXIMIZED_BOTH);
+        }
+
         JPanel meetSetupPanel = new JPanel();
         meetSetupFrame.add(meetSetupPanel);
 
@@ -167,6 +175,11 @@ public class NewMeetGUI {
 
                 Path sheet = Main.genEventSheet(meetName, meetDate, meetFolder.toString());
 
+                // Remember the window state before hiding it so the next
+                // window can stay fullscreen too.
+                Dimension setupFrameSize = meetSetupFrame.getSize();
+                boolean fullscreen = Main.isFullscreen(meetSetupFrame);
+
                 meetSetupFrame.getContentPane().removeAll();
                 meetSetupFrame.setVisible(false);
 
@@ -181,6 +194,9 @@ public class NewMeetGUI {
                             JOptionPane.INFORMATION_MESSAGE
                     );
                 }
+
+                // Pass the sanitized name, created meet folder and window state to the next screen.
+                UI.showUI(meetFolder, Main.fileNameFor(meetName), setupFrameSize, fullscreen);
             }
         });
 
@@ -195,7 +211,7 @@ public class NewMeetGUI {
         // from the original bounds (not from the user's first resize).
         meetSetupPanel.addComponentListener(new ComponentAdapter() {
             @Override
-            public void componentResized(ComponentEvent e) {
+            /* WINDOW RESIZING */ public void componentResized(ComponentEvent e) {
                 // Each call keeps the component's original size and moves it
                 // proportionally with the panel.
                 Resizer.resize(meetSetupPanel, meetNameLabel, 100, 100, 150, 100);
@@ -237,6 +253,13 @@ public class NewMeetGUI {
         });
 
         meetSetupFrame.setVisible(true);
+
+        // Bring the new window to the front so its controls receive clicks
+        // when the previous window was fullscreen.
+        SwingUtilities.invokeLater(() -> {
+            meetSetupFrame.toFront();
+            meetSetupFrame.requestFocus();
+        });
 
     }
 
