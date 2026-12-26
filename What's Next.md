@@ -1,4 +1,6 @@
-# What's Next (High Priotity):
+# What's Next 
+
+## High Priority:
 
 1) ~~Window Scaling on all of the .java files~~
 2) ~~Adding the main UI where events can be created~~
@@ -16,8 +18,8 @@
 10) Windows App
 11) Linux App (.deb, .rpm, Snap, Flatpak, AppImage)
 
-# Upcoming Features (Low Priority):
+## Low Priority:
 
 1) Colors & Boxes
-2) Web UI (GDPR compliant)
+2) Web UI (GDPR-compliant)
 3) Potentially linking to timing interfaces (doubtful)

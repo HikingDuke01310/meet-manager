@@ -7,6 +7,7 @@ import java.nio.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.regex.Pattern;
 
 public class Main {
       // Keep the window from shrinking so small that its buttons crowd or clip.
@@ -22,6 +23,10 @@ public class Main {
       // Folder used when the caller does not provide a save location and no
       // writable "output" folder exists next to the working directory.
       private static final String DEFAULT_OUTPUT_FOLDER = "Free Meet Manager";
+
+      // Characters that cannot be used in folder or file names, plus spaces.
+      private static final Pattern ILLEGAL_NAME_CHARACTERS =
+              Pattern.compile("[\\\\/:*?\"<>| ]");
 
       void main(String[] args) {
          // Setup
@@ -113,10 +118,6 @@ public class Main {
     }
 
 
-    public static void genEventSheet(String name, String date){
-
-        genEventSheet(name, date, null);
-    }
 
     /**
      * Builds the event workbook from the master template.
@@ -141,7 +142,7 @@ public class Main {
             System.out.println("     EXCEL WORKBOOK REBUILDER");
             System.out.println("==================================");
 
-            System.out.println("Analysing master workbook...");
+            System.out.println("Analyzing master workbook...");
 
             WorkbookBlueprint blueprint;
 
@@ -319,9 +320,9 @@ public class Main {
     }
 
     /**
-     * Turns a meet name into something safe to use as a file name.
+     * Turns a meet name into something safe to use as a folder or file name.
      */
-    private static String fileNameFor(String name) {
+    public static String fileNameFor(String name) {
 
         String trimmed = name == null ? "" : name.trim();
 
@@ -329,7 +330,19 @@ public class Main {
             trimmed = "Event Sheet";
         }
 
-        return trimmed.replaceAll("[\\\\/:*?\"<>|]", "_");
+        return ILLEGAL_NAME_CHARACTERS.matcher(trimmed).replaceAll("_");
+    }
+
+    /**
+     * True when the meet name contains a character that {@link #fileNameFor}
+     * will replace with an underscore.
+     */
+    public static boolean hasIllegalCharacters(String name) {
+
+        String trimmed = name == null ? "" : name.trim();
+
+        return !trimmed.isEmpty()
+                && ILLEGAL_NAME_CHARACTERS.matcher(trimmed).find();
     }
 
     private static String describe(Exception e) {
@@ -346,11 +359,21 @@ public class Main {
      */
     static void showError(String message) {
 
+        showMessage(message, JOptionPane.ERROR_MESSAGE);
+    }
+
+    static void showInfo(String message) {
+
+        showMessage(message, JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private static void showMessage(String message, int type) {
+
         Runnable show = () -> JOptionPane.showMessageDialog(
                 null,
                 message,
                 "Free Meet Manager",
-                JOptionPane.ERROR_MESSAGE
+                type
         );
 
         if (SwingUtilities.isEventDispatchThread()) {

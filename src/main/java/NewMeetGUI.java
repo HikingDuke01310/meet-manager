@@ -29,8 +29,8 @@ public class NewMeetGUI {
         /* SETUP MEET NAME */
         JLabel meetNameLabel = new JLabel("Enter Meet Name:");
         meetNameLabel.setBounds(100, 100, 150, 100);
-        JTextField meetNameTextField = new JTextField(25);
-        meetNameTextField.setBounds(250, 125, 150, 50);
+        JTextField meetNameTextField = new JTextField();
+        meetNameTextField.setBounds(250, 125, 500, 50);
 
         meetNameTextField.addActionListener(new ActionListener() {
             @Override
@@ -151,11 +151,21 @@ public class NewMeetGUI {
                 Main.print("Number of Lanes: " + numberLanes);
                 Main.print("Meet Date: " + meetDate);
 
-                if (!writeFile(defaultPath, meetName, length, numberLanes, meetDate)) {
+                if (Main.hasIllegalCharacters(meetName)) {
+                    Main.showInfo(
+                            "Illegal characters were replaced with underscores.\n\n"
+                                    + "Meet name: " + meetName + "\n"
+                                    + "Folder/file name: " + Main.fileNameFor(meetName)
+                    );
+                }
+
+                Path meetFolder = writeFile(defaultPath, meetName, length, numberLanes, meetDate);
+
+                if (meetFolder == null) {
                     return;
                 }
 
-                Path sheet = Main.genEventSheet(meetName, meetDate, defaultPath);
+                Path sheet = Main.genEventSheet(meetName, meetDate, meetFolder.toString());
 
                 meetSetupFrame.getContentPane().removeAll();
                 meetSetupFrame.setVisible(false);
@@ -163,7 +173,9 @@ public class NewMeetGUI {
                 if (sheet != null) {
                     JOptionPane.showMessageDialog(
                             null,
-                            "Meet file and event spreadsheet created.\n\nSpreadsheet:\n"
+                            "Meet folder created:\n"
+                                    + meetFolder.toAbsolutePath()
+                                    + "\n\nEvent spreadsheet:\n"
                                     + sheet.toAbsolutePath(),
                             "Free Meet Manager",
                             JOptionPane.INFORMATION_MESSAGE
@@ -228,7 +240,12 @@ public class NewMeetGUI {
 
     }
 
-    public static boolean writeFile(String path, String fileName, String poolLength, String numberLanes, String date){
+    /**
+     * Creates a folder for the meet inside the chosen directory, writes the
+     * meet file into it, and returns that folder so the spreadsheet can be
+     * placed alongside it. Returns null when anything failed.
+     */
+    public static Path writeFile(String path, String fileName, String poolLength, String numberLanes, String date){
         try {
             // The typed path is a folder; "~" is expanded to the home folder
             // and we make sure the folder really exists before writing.
@@ -238,18 +255,40 @@ public class NewMeetGUI {
                 Main.showError(
                         "The folder does not exist:\n" + directory
                 );
-                return false;
+                return null;
             }
 
             if (!Files.isWritable(directory)) {
                 Main.showError(
                         "The folder is not writable:\n" + directory
                 );
-                return false;
+                return null;
             }
 
-            // Create the file
-            File file = new File(directory.toFile(), fileName + ".swim");
+            String safeName = Main.fileNameFor(fileName);
+
+            // Create a new folder for this meet's files.
+            Path meetFolder = directory.resolve(safeName);
+
+            try {
+                Files.createDirectories(meetFolder);
+            } catch (IOException e) {
+                Main.showError(
+                        "Could not create the meet folder:\n" + meetFolder
+                                + "\n\n" + e.getMessage()
+                );
+                return null;
+            }
+
+            if (!Files.isWritable(meetFolder)) {
+                Main.showError(
+                        "The meet folder is not writable:\n" + meetFolder
+                );
+                return null;
+            }
+
+            // Create the file inside the new meet folder
+            File file = meetFolder.resolve(safeName + ".swim").toFile();
 
             if (file.createNewFile()) {
                 System.out.println("File created: " + file.getName());
@@ -268,7 +307,7 @@ public class NewMeetGUI {
 
             System.out.println("Data successfully written!");
 
-            return true;
+            return meetFolder;
 
         } catch (IOException e) {
 
@@ -278,7 +317,7 @@ public class NewMeetGUI {
 
             Main.showError("Could not create the meet file.\n\n" + e.getMessage());
 
-            return false;
+            return null;
         }
     }
 
