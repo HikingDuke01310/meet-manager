@@ -159,14 +159,6 @@ public class NewMeetGUI {
                 Main.print("Number of Lanes: " + numberLanes);
                 Main.print("Meet Date: " + meetDate);
 
-                if (Main.hasIllegalCharacters(meetName)) {
-                    Main.showInfo(
-                            "Illegal characters were replaced with underscores.\n\n"
-                                    + "Meet name: " + meetName + "\n"
-                                    + "Folder/file name: " + Main.fileNameFor(meetName)
-                    );
-                }
-
                 Path meetFolder = writeFile(defaultPath, meetName, length, numberLanes, meetDate);
 
                 if (meetFolder == null) {
@@ -182,18 +174,6 @@ public class NewMeetGUI {
 
                 meetSetupFrame.getContentPane().removeAll();
                 meetSetupFrame.setVisible(false);
-
-                if (sheet != null) {
-                    JOptionPane.showMessageDialog(
-                            null,
-                            "Meet folder created:\n"
-                                    + meetFolder.toAbsolutePath()
-                                    + "\n\nEvent spreadsheet:\n"
-                                    + sheet.toAbsolutePath(),
-                            "Free Meet Manager",
-                            JOptionPane.INFORMATION_MESSAGE
-                    );
-                }
 
                 // Pass the sanitized name, created meet folder and window state to the next screen.
                 UI.showUI(meetFolder, Main.fileNameFor(meetName), setupFrameSize, fullscreen);

@@ -278,6 +278,23 @@ public class WorkbookCopier {
     }
 
     // ========================================================
+    // SAVE WORKBOOK
+    // ========================================================
+
+    static void saveWorkbook(Workbook workbook, Path destination) throws Exception {
+
+        Path parent = destination.getParent();
+
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+
+        try (OutputStream output = Files.newOutputStream(destination)) {
+            workbook.write(output);
+        }
+    }
+
+    // ========================================================
     // GENERATE WORKBOOK
     // ========================================================
 
