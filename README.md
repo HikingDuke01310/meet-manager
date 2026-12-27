@@ -9,6 +9,7 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
 - **Open Meet File** button is present but not yet wired up.
 - Responsive layout: components move and scale proportionally when the window is resized (powered by `Resizer`), with a minimum window size of 1024×576 to keep controls from overlapping.
 - Default window size 1280×720.
+- If a window is fullscreen/maximized, the next window opens fullscreen too.
 
 ### Meet setup (General Setup screen)
 - **Meet name** text field.
@@ -27,16 +28,13 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
   - the save folder field is empty,
   - the save folder does not exist or is not writable,
   - a file or folder cannot be created.
-- **Illegal character handling**: characters that cannot be used in folder/file names (`\ / : * ? " < > |`) and spaces are replaced with underscores. When this happens, the app tells the user:
-  > Illegal characters were replaced with underscores.
-
-  and shows the original meet name next to the sanitized folder/file name.
-- **Success dialog** showing the created meet folder and the generated spreadsheet path.
+- **Illegal character handling**: characters that cannot be used in folder/file names (`\ / : * ? " < > |`) and spaces are replaced with underscores in the saved folder/file name.
+- After setup, the app creates the meet files and opens the meet UI.
 
 ### Files created
 - A new folder named after the sanitized meet name is created inside the chosen save folder.
 - Inside that folder:
-  - `<Meet Name>.swim` — a plain-text meet file storing four lines: meet name, pool length, number of lanes, and meet date.
+  - `<Meet Name>.swim` — a plain-text meet file. The first four lines store: meet name, pool length, number of lanes, and meet date. Imported event/swimmer entries are appended after that.
   - `<Meet Name>.xlsx` — the generated event spreadsheet.
 
 ### Excel event spreadsheet generator
@@ -62,6 +60,27 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
   3. `~/Documents/Free Meet Manager`.
   4. The user's home folder.
 
+### Meet UI / Excel import
+- **Import Excel (.xlsx)** button opens a file chooser and imports data into the meet's `.swim` file.
+- **Event sheet import** (the generated event sheet format: `Event #`, `Length`, `Stroke`, `Gender`, `Relay`, `# of participants (if relay)`, `Age Group`):
+  - Saves event lines as:
+    ```text
+    Event#/Length/Stroke/Gender/Relay/#ppl/AgeGroup
+    ```
+  - Length uses `m` or `yd` based on the meet's pool length selection.
+  - Non-relay events save `NA` for participants (uses `NA`, not `N/A`, because `/` is the `.swim` field separator).
+- **Roster import** (a sheet with `Last Name` and `First Name` headers, plus event columns such as `Event 1`, `Event 2`, and optional `Relay Swimmer #`):
+  - Saves swimmer lines as:
+    ```text
+    Lastname/Firstname/Ev#/Ev#/Ev#/(if relay)swimmer#
+    ```
+- Re-importing replaces the imported event/swimmer lines while keeping the four setup lines.
+- **Athlete-event sheet generation**: after import, when event definitions and/or roster entries are available, the app generates `<Meet Name>-AthleteEvents.xlsx` in the meet folder (without editing the master template). It contains:
+  - `Last Name` and `First Name` columns
+  - one column per event, named like `Event 2: Female 2-10 100m backstroke relay`
+  - `TRUE`/`FALSE` values under each event for each athlete (pre-filled from roster entries when available)
+  - 50 pre-filled data rows so the sheet is ready to edit
+
 ### Packaging and cross-platform support
 - **macOS app bundle**: `./gradlew Mac` builds a self-contained `build/MacOS/Free Meet Manager.app` with a bundled Java runtime using `jpackage`. The master template is included inside the app jar.
 - **Windows app**: `./gradlew Win` builds a Windows `.exe` using `jpackage` (run on Windows).
@@ -78,7 +97,6 @@ See [What's next](What's%20Next.md).
 - **JDK 25 or newer** (developed and tested with JDK 27). `Main` uses an instance `main` method, which requires Java 25+.
 - Gradle is not required separately — use the included Gradle wrapper (`./gradlew`).
 - For packaging: `jpackage` must be available (included with modern JDKs).
-- LibreOffice Java libraries (`juh`, `jurt`, `ridl`, `unoil`) are loaded from `LIBREOFFICE_JAVA` if set, otherwise from `~/Applications/LibreOffice.app/Contents/Resources/java`.
 
 ### Run from source
 ```zsh
@@ -107,6 +125,7 @@ open "build/MacOS/Free Meet Manager.app"
 |---|---|
 | `src/main/java/Main.java` | Entry point, main window, spreadsheet generation, path/template resolution, dialogs |
 | `src/main/java/NewMeetGUI.java` | General Setup screen, input validation, meet folder and `.swim` writer |
+| `src/main/java/UI.java` | Meet UI, Excel import, `.swim` event/swimmer writing, athlete-event sheet generation |
 | `src/main/java/Resizer.java` | Proportional window/component resizing helper |
 | `src/main/java/WorkbookCopier.java` | Reads the master workbook into a blueprint and rebuilds it with new values |
 | `src/main/java/OpenMeetGUI.java` | Placeholder for opening existing meet files |

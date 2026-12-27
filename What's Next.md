@@ -5,7 +5,7 @@
 1) ~~Window Scaling on all of the .java files~~
 2) ~~Adding the main UI where events can be created~~
 3) ~~Adding the spreadsheet manager~~
-4) **Excel file reader**
+4) ~~Excel file reader / import~~ (event sheet + roster import into `.swim`; athlete-event sheet generated)
 5) Allowing for .swim files to be opened
 6) Time management
 7) Team management

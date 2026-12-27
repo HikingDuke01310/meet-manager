@@ -65,6 +65,35 @@ tasks.register('Mac', Exec) {
             '--dest', destDir.absolutePath
     )
 }
+
+// Zip the macOS app for easy upload (keeps the original .app too).
+tasks.register('MacZip', Exec) {
+    dependsOn 'Mac'
+
+    def appName = 'Free Meet Manager'
+    def destDir = layout.buildDirectory.dir('MacOS').get().asFile
+    def appFile = new File(destDir, "${appName}.app")
+    def zipFile = new File(destDir, "${appName}-macOS.zip")
+
+    doFirst {
+        delete zipFile
+    }
+
+    workingDir destDir
+    commandLine(
+            'ditto',
+            '-c', '-k',
+            '--sequesterRsrc',
+            '--keepParent',
+            appFile.absolutePath,
+            zipFile.absolutePath
+    )
+}
+
+tasks.named('Mac') {
+    finalizedBy 'MacZip'
+}
+
     // Build a Windows application
     tasks.register('Win', Exec) {
         dependsOn 'installDist'
@@ -88,3 +117,20 @@ tasks.register('Mac', Exec) {
                 '--dest', winDestDir.absolutePath
         )
     }
+
+// Zip the Windows app for easy upload (keeps the original .exe too).
+tasks.register('WinZip', Zip) {
+    dependsOn 'Win'
+
+    def winAppName = 'Free Meet Manager'
+    archiveFileName = "${winAppName}-Windows.zip"
+    destinationDirectory = layout.buildDirectory.dir('win')
+
+    from(layout.buildDirectory.dir('win')) {
+        include "${winAppName}.exe"
+    }
+}
+
+tasks.named('Win') {
+    finalizedBy 'WinZip'
+}
