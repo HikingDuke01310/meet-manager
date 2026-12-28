@@ -86,9 +86,9 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
 
 ### Packaging and cross-platform support
 - **macOS app bundle**: `./gradlew Mac` builds a self-contained `build/MacOS/Free Meet Manager.app` with a bundled Java runtime using `jpackage`, then zips it to `build/MacOS/Free Meet Manager-macOS.zip`.
-- **Windows app image (no WiX required)**: `./gradlew.bat Win` (run on Windows) builds a portable app folder at `build/win/Free Meet Manager/` containing `Free Meet Manager.exe` plus the bundled `app/` and `runtime/` folders, then zips it to `build/win/Free Meet Manager-Windows.zip`.
+
+- **Windows App** `./gradlew.bat Win` (run on Windows) builds a portable app folder at `build/win/Free Meet Manager/` containing `Free Meet Manager.exe` plus the bundled `app/` and `runtime/` folders. 
 - Distribute the whole Windows app folder (or the zip) — the `.exe` must stay next to `app/` and `runtime/`.
-- Optional Windows installer: package the app-image folder with an external tool such as [Inno Setup](https://jrsoftware.org/isinfo.php) to create a `setup.exe`.
 - Errors that occur inside the packaged app are shown as on-screen dialogs, since a packaged app may have no visible console.
 - The `Mac` and `Win` tasks remove the previous app image first, so they can be rebuilt cleanly.
 
