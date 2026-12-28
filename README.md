@@ -7,7 +7,7 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
 ### Main window
 - **New Meet** button opens the General Setup screen.
 - **Open Meet File** button is present but not yet wired up.
-- Modern FlatLaf interface with a small light/dark **switch with SVG sun/moon icons**; the selected theme is remembered between launches and uses FlatIntelliJLaf (light) or FlatDarculaLaf (dark).
+- Modern interface with a **small light/dark switch**; the selected theme is remembered between launches
 - Responsive layout: components move and scale proportionally when the window is resized (powered by `Resizer`), with a minimum window size of 1024×576 to keep controls from overlapping.
 - Default window size 1280×720.
 - If a window is fullscreen/maximized, the next window opens fullscreen too.
@@ -85,9 +85,11 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
   - 50 pre-filled data rows so the sheet is ready to edit
 
 ### Packaging and cross-platform support
-- **macOS app bundle**: `./gradlew Mac` builds a self-contained `build/MacOS/Free Meet Manager.app` with a bundled Java runtime using `jpackage`. The master template and FlatLaf themes are included inside the app jar.
-- **Windows app**: `./gradlew Win` builds a Windows `.exe` using `jpackage` (run on Windows).
-- Errors that occur inside the packaged app are shown as on-screen dialogs, since a `.app` launched from Finder has no console output.
+- **macOS app bundle**: `./gradlew Mac` builds a self-contained `build/MacOS/Free Meet Manager.app` with a bundled Java runtime using `jpackage`, then zips it to `build/MacOS/Free Meet Manager-macOS.zip`.
+- **Windows app image (no WiX required)**: `./gradlew.bat Win` (run on Windows) builds a portable app folder at `build/win/Free Meet Manager/` containing `Free Meet Manager.exe` plus the bundled `app/` and `runtime/` folders, then zips it to `build/win/Free Meet Manager-Windows.zip`.
+- Distribute the whole Windows app folder (or the zip) — the `.exe` must stay next to `app/` and `runtime/`.
+- Optional Windows installer: package the app-image folder with an external tool such as [Inno Setup](https://jrsoftware.org/isinfo.php) to create a `setup.exe`.
+- Errors that occur inside the packaged app are shown as on-screen dialogs, since a packaged app may have no visible console.
 - The `Mac` and `Win` tasks remove the previous app image first, so they can be rebuilt cleanly.
 
 ## Upcoming Features:
@@ -96,33 +98,58 @@ See [What's next](What's%20Next.md).
 
 ## Getting Started
 
-### Requirements
+
+## Standard Installation
+
+<!-- Add installation instructions here -->
+
+### macOS
+- Download the ```.zip``` file
+- Double click on the file to extract the ```.app``` file. Currently, this app is only available for Apple M-series (Apple Silicon) Macs.
+
+### Windows
+- Download the ```.exe``` file
+- Double click on the file, to run the installer
+  - The ```Install for me only``` option **doesn't require administrative privileges**, but needs to be installed for every account on that computer
+  - The ```Install for everyone``` option installs the app for every user on that computer, but **requires administrative privileges**
+
+### Building from source
+
+#### Requirements
 - **JDK 25 or newer** (developed and tested with JDK 27). `Main` uses an instance `main` method, which requires Java 25+.
-- Gradle is not required separately — use the included Gradle wrapper (`./gradlew`).
+- Gradle is not required separately — use the included Gradle wrapper (`./gradlew` / `gradlew.bat`).
 - For packaging: `jpackage` must be available (included with modern JDKs).
 
-### Run from source
+#### Run from source
 ```zsh
 ./gradlew run
 ```
 
-### Build and run the macOS app
+#### Build and run the macOS app
 ```zsh
 ./gradlew Mac
 open "build/MacOS/Free Meet Manager.app"
 ```
+The zipped app is also created at `build/MacOS/Free Meet Manager-macOS.zip`.
 
-### Build a distributable folder
+#### Build a Windows portable app (on Windows)
+```powershell
+.\gradlew.bat Win
+```
+This creates:
+- `build\win\Free Meet Manager\` (portable app folder)
+- `build\win\Free Meet Manager-Windows.zip` (zip for distribution)
+
+To run it, open `build\win\Free Meet Manager\Free Meet Manager.exe` (keep the `app\` and `runtime\` folders next to it).
+
+#### Build a distributable folder
 ```zsh
 ./gradlew installDist
 ```
 
-### Build a Windows executable (on Windows)
-```zsh
-./gradlew Win
-```
 
-## Project Structure
+
+### Project Structure
 
 | Path | Purpose |
 |---|---|

@@ -103,7 +103,7 @@ tasks.named('Mac') {
     finalizedBy 'MacZip'
 }
 
-    // Build a Windows application
+    // Build a Windows application (portable app image, no WiX required).
     tasks.register('Win', Exec) {
         dependsOn 'installDist'
 
@@ -111,13 +111,15 @@ tasks.named('Mac') {
         def winMainJar = tasks.jar.archiveFile.get().asFile.name
         def winDestDir = layout.buildDirectory.dir('win').get().asFile
 
+        // jpackage refuses to write into an existing app image, so remove the
+        // previous build first.
         doFirst {
-            delete new File(winDestDir, winAppName + '.exe')
+            delete new File(winDestDir, winAppName)
         }
 
         commandLine(
                 'jpackage',
-                '--type', 'exe',
+                '--type', 'app-image',
                 '--name', winAppName,
                 '--input', layout.buildDirectory
                 .dir("install/${project.name}/lib").get().asFile.absolutePath,
@@ -127,7 +129,7 @@ tasks.named('Mac') {
         )
     }
 
-// Zip the Windows app for easy upload (keeps the original .exe too).
+// Zip the Windows app for easy upload (keeps the original app image too).
 tasks.register('WinZip', Zip) {
     dependsOn 'Win'
 
@@ -135,8 +137,8 @@ tasks.register('WinZip', Zip) {
     archiveFileName = "${winAppName}-Windows.zip"
     destinationDirectory = layout.buildDirectory.dir('win')
 
-    from(layout.buildDirectory.dir('win')) {
-        include "${winAppName}.exe"
+    from(layout.buildDirectory.dir("win/${winAppName}")) {
+        into winAppName
     }
 }
 
