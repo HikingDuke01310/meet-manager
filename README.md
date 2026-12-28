@@ -7,6 +7,7 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
 ### Main window
 - **New Meet** button opens the General Setup screen.
 - **Open Meet File** button is present but not yet wired up.
+- Modern FlatLaf interface with a small light/dark **switch with SVG sun/moon icons**; the selected theme is remembered between launches and uses FlatIntelliJLaf (light) or FlatDarculaLaf (dark).
 - Responsive layout: components move and scale proportionally when the window is resized (powered by `Resizer`), with a minimum window size of 1024×576 to keep controls from overlapping.
 - Default window size 1280×720.
 - If a window is fullscreen/maximized, the next window opens fullscreen too.
@@ -34,7 +35,7 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
 ### Files created
 - A new folder named after the sanitized meet name is created inside the chosen save folder.
 - Inside that folder:
-  - `<Meet Name>.swim` — a plain-text meet file. The first four lines store: meet name, pool length, number of lanes, and meet date. Imported event/swimmer entries are appended after that.
+  - `<Meet Name>.swim` — a plain-text meet file. The first four lines store: meet name, pool length, number of lanes, and meet date. Imported event lines and swimmer lines follow, separated by a line of `=` characters when both are present.
   - `<Meet Name>.xlsx` — the generated event spreadsheet.
 
 ### Excel event spreadsheet generator
@@ -61,7 +62,7 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
   4. The user's home folder.
 
 ### Meet UI / Excel import
-- **Import Excel (.xlsx)** button opens a file chooser and imports data into the meet's `.swim` file.
+- Separate **Import Event Sheet (.xlsx)** and **Import AthleteEvent Sheet (.xlsx)** buttons open dedicated import screens with instructions and file choosers, so the two file types are not mixed up. Each screen rejects the wrong type with a clear message.
 - **Event sheet import** (the generated event sheet format: `Event #`, `Length`, `Stroke`, `Gender`, `Relay`, `# of participants (if relay)`, `Age Group`):
   - Saves event lines as:
     ```text
@@ -69,20 +70,22 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
     ```
   - Length uses `m` or `yd` based on the meet's pool length selection.
   - Non-relay events save `NA` for participants (uses `NA`, not `N/A`, because `/` is the `.swim` field separator).
-- **Roster import** (a sheet with `Last Name` and `First Name` headers, plus event columns such as `Event 1`, `Event 2`, and optional `Relay Swimmer #`):
-  - Saves swimmer lines as:
+- **Roster import** (a sheet with `Last Name` and `First Name` headers, plus event columns such as `Event 1`, `Event 2`, optional `Seed time` columns after each event, and optional `Relay Swimmer #`):
+  - Saves swimmer lines with each event followed by its seed time:
     ```text
-    Lastname/Firstname/Ev#/Ev#/Ev#/(if relay)swimmer#
+    Lastname/Firstname/Ev#/SeedTime/Ev#/SeedTime/(if relay)swimmer#/
     ```
-- Re-importing replaces the imported event/swimmer lines while keeping the four setup lines.
+  - Seed times default to `NT` when no seed time is available.
+- Re-importing replaces the imported event/swimmer lines while keeping the four setup lines and the `=` section separator.
 - **Athlete-event sheet generation**: after import, when event definitions and/or roster entries are available, the app generates `<Meet Name>-AthleteEvents.xlsx` in the meet folder (without editing the master template). It contains:
+  - a `Team Name:` row at the top (enter once for the team)
   - `Last Name` and `First Name` columns
-  - one column per event, named like `Event 2: Female 2-10 100m backstroke relay`
+  - one column per event, named like `Event 2: Female 2-10 100m backstroke relay`, followed by a `Seed time` column
   - `TRUE`/`FALSE` values under each event for each athlete (pre-filled from roster entries when available)
   - 50 pre-filled data rows so the sheet is ready to edit
 
 ### Packaging and cross-platform support
-- **macOS app bundle**: `./gradlew Mac` builds a self-contained `build/MacOS/Free Meet Manager.app` with a bundled Java runtime using `jpackage`. The master template is included inside the app jar.
+- **macOS app bundle**: `./gradlew Mac` builds a self-contained `build/MacOS/Free Meet Manager.app` with a bundled Java runtime using `jpackage`. The master template and FlatLaf themes are included inside the app jar.
 - **Windows app**: `./gradlew Win` builds a Windows `.exe` using `jpackage` (run on Windows).
 - Errors that occur inside the packaged app are shown as on-screen dialogs, since a `.app` launched from Finder has no console output.
 - The `Mac` and `Win` tasks remove the previous app image first, so they can be rebuilt cleanly.

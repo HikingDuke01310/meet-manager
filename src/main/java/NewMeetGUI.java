@@ -34,6 +34,15 @@ public class NewMeetGUI {
         JPanel meetSetupPanel = new JPanel();
         meetSetupFrame.add(meetSetupPanel);
 
+        JLabel heading = new JLabel("General Setup");
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 24f));
+        heading.setBounds(100, 25, 300, 40);
+        meetSetupPanel.add(heading);
+
+        JToggleButton themeButton = Main.createThemeToggleButton();
+        themeButton.setBounds(900, 30, 56, 28);
+        meetSetupPanel.add(themeButton);
+
         /* SETUP MEET NAME */
         JLabel meetNameLabel = new JLabel("Enter Meet Name:");
         meetNameLabel.setBounds(100, 100, 150, 100);
@@ -194,6 +203,8 @@ public class NewMeetGUI {
             /* WINDOW RESIZING */ public void componentResized(ComponentEvent e) {
                 // Each call keeps the component's original size and moves it
                 // proportionally with the panel.
+                Resizer.resize(meetSetupPanel, heading, 100, 25, 300, 40);
+                Resizer.resize(meetSetupPanel, themeButton, 900, 30, 56, 28);
                 Resizer.resize(meetSetupPanel, meetNameLabel, 100, 100, 150, 100);
                 Resizer.resize(meetSetupPanel, meetNameTextField, 250, 125, 150, 50);
                 // Keep each text field right beside its label instead of letting

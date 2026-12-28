@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -38,14 +39,25 @@ public class UI {
     private static final int MIN_HEIGHT = 576;
 
     private static final Pattern EVENT_HEADER =
-            Pattern.compile("^(?:event|ev|events)\\s*#?\\.?\\s*\\d*$"
+            Pattern.compile("^(?:event|ev|events)\\s*#?\\.?\\s*(?:\\d+)?"
+                    + "(?:\\s*[:\\-\u2013\u2014].*)?$"
                     + "|^(?:event|ev)\\s*number\\s*\\d*$");
+    private static final Pattern EVENT_HEADER_NUMBER =
+            Pattern.compile("^(?:event|ev|events)\\s*#?\\.?\\s*(\\d+)");
     private static final Pattern HEADER_NUMBER =
             Pattern.compile("(\\d+)\\s*$");
     private static final Pattern NUMBER =
             Pattern.compile("\\d+(?:\\.0+)?");
     private static final Pattern TRUTHY_MARKER =
             Pattern.compile("(?i)^(x|yes|y|true|t|✓|✔|check|checked)$");
+
+    private static final String SWIM_SECTION_SEPARATOR = "========================================";
+
+    private enum ImportMode {
+        EVENTS,
+        ATHLETES,
+        ANY
+    }
 
     public static void showUI(Path dir, String name, Dimension newMeetGUIFrameSize, boolean fullscreen) {
         JFrame mainUIFrame = new JFrame("Meet: " + name);
@@ -66,15 +78,49 @@ public class UI {
         }
 
         JPanel mainUIPanel = new JPanel(new GridBagLayout());
-        JButton importButton = new JButton("Import Excel (.xlsx)");
-        importButton.setPreferredSize(new Dimension(260, 60));
-        importButton.addActionListener(new ActionListener() {
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.insets = new Insets(0, 0, 8, 0);
+
+        JLabel titleLabel = new JLabel("Meet Manager");
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 20f));
+        gbc.gridy = 0;
+        mainUIPanel.add(titleLabel, gbc);
+
+        JLabel hintLabel = new JLabel("What would you like to import?");
+        hintLabel.setForeground(new Color(90, 90, 90));
+        gbc.gridy = 1;
+        gbc.insets = new Insets(0, 0, 16, 0);
+        mainUIPanel.add(hintLabel, gbc);
+
+        JButton eventSheetButton = new JButton("Import Event Sheet (.xlsx)");
+        eventSheetButton.setPreferredSize(new Dimension(320, 55));
+        eventSheetButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                chooseAndImportExcel(mainUIFrame, dir, name);
+                showImportScreen(mainUIFrame, dir, name, ImportMode.EVENTS);
             }
         });
-        mainUIPanel.add(importButton);
+        gbc.gridy = 2;
+        gbc.insets = new Insets(0, 0, 10, 0);
+        mainUIPanel.add(eventSheetButton, gbc);
+
+        JButton athleteSheetButton = new JButton("Import AthleteEvent Sheet (.xlsx)");
+        athleteSheetButton.setPreferredSize(new Dimension(320, 55));
+        athleteSheetButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                showImportScreen(mainUIFrame, dir, name, ImportMode.ATHLETES);
+            }
+        });
+        gbc.gridy = 3;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        mainUIPanel.add(athleteSheetButton, gbc);
+
+        JToggleButton themeButton = Main.createThemeToggleButton();
+        gbc.gridy = 4;
+        gbc.insets = new Insets(18, 0, 0, 0);
+        mainUIPanel.add(themeButton, gbc);
         mainUIFrame.add(mainUIPanel);
 
         mainUIFrame.setVisible(true);
@@ -87,13 +133,90 @@ public class UI {
         });
     }
 
+    private static void showImportScreen(
+            JFrame parent, Path meetFolder, String name, ImportMode mode) {
+
+        boolean eventSheet = mode == ImportMode.EVENTS;
+        String title = eventSheet ? "Import Event Sheet" : "Import AthleteEvent Sheet";
+
+        JDialog dialog = new JDialog(parent, title, true);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+
+        JPanel panel = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.insets = new Insets(0, 0, 10, 0);
+
+        JLabel heading = new JLabel(title);
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
+        gbc.gridy = 0;
+        panel.add(heading, gbc);
+
+        String description;
+        if (eventSheet) {
+            description = "<html><div style='text-align:center;'>"
+                    + "Select the filled-out <b>Event Sheet</b> (.xlsx).<br>"
+                    + "Expected headers: Event #, Length, Stroke, Gender, Relay,<br>"
+                    + "# of participants (if relay), and Age Group."
+                    + "</div></html>";
+        } else {
+            description = "<html><div style='text-align:center;'>"
+                    + "Select the filled-out <b>AthleteEvent Sheet</b> (.xlsx).<br>"
+                    + "It should have Last Name, First Name, event columns with TRUE/FALSE<br>"
+                    + "selections, Seed time columns, and optional Relay Swimmer #."
+                    + "</div></html>";
+        }
+        JLabel descriptionLabel = new JLabel(description);
+        descriptionLabel.setForeground(new Color(90, 90, 90));
+        gbc.gridy = 1;
+        panel.add(descriptionLabel, gbc);
+
+        JButton chooseButton = new JButton(eventSheet
+                ? "Choose Event Sheet (.xlsx)"
+                : "Choose AthleteEvent Sheet (.xlsx)");
+        chooseButton.setPreferredSize(new Dimension(320, 55));
+        chooseButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (chooseAndImportExcel(dialog, meetFolder, name, mode)) {
+                    dialog.dispose();
+                }
+            }
+        });
+        gbc.gridy = 2;
+        gbc.insets = new Insets(12, 0, 10, 0);
+        panel.add(chooseButton, gbc);
+
+        JButton closeButton = new JButton("Close");
+        closeButton.setPreferredSize(new Dimension(120, 35));
+        closeButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                dialog.dispose();
+            }
+        });
+        gbc.gridy = 3;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        panel.add(closeButton, gbc);
+
+        dialog.setContentPane(panel);
+        dialog.setMinimumSize(new Dimension(620, 300));
+        dialog.pack();
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
+    }
+
     /**
-     * Lets the user pick a filled-out .xlsx file and imports its roster into
-     * the meet's .swim file.
+     * Lets the user pick a filled-out .xlsx file and imports it into the
+     * meet's .swim file. Returns true when the import succeeded.
      */
-    private static void chooseAndImportExcel(JFrame parent, Path meetFolder, String name) {
+    private static boolean chooseAndImportExcel(
+            Component parent, Path meetFolder, String name, ImportMode mode) {
+
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Select filled out .xlsx file");
+        chooser.setDialogTitle(mode == ImportMode.EVENTS
+                ? "Select Event Sheet (.xlsx)"
+                : "Select AthleteEvent Sheet (.xlsx)");
         chooser.setFileFilter(new FileNameExtensionFilter("Excel Workbook (*.xlsx)", "xlsx"));
 
         if (meetFolder != null && Files.isDirectory(meetFolder)) {
@@ -101,13 +224,13 @@ public class UI {
         }
 
         if (chooser.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION) {
-            return;
+            return false;
         }
 
         Path xlsxFile = chooser.getSelectedFile().toPath();
 
         try {
-            ImportResult result = importExcel(xlsxFile, meetFolder, name);
+            ImportResult result = importExcel(xlsxFile, meetFolder, name, mode);
             Path swimFile = resolveSwimFile(meetFolder, name);
 
             List<String> parts = new ArrayList<>();
@@ -118,8 +241,9 @@ public class UI {
                 parts.add(result.swimmers + " swimmer(s)");
             }
 
-            String message = "Imported " + String.join(" and ", parts) + " into:\n"
-                    + swimFile.toAbsolutePath();
+            String message = "Updated .swim file:\n"
+                    + swimFile.toAbsolutePath()
+                    + "\n\nImported " + String.join(" and ", parts) + ".";
 
             if (result.athleteEventSheet != null) {
                 message += "\n\nAthlete-event sheet:\n"
@@ -127,8 +251,11 @@ public class UI {
             }
 
             Main.showInfo(message);
+            return true;
         } catch (Exception e) {
-            Main.showError("Could not import the Excel file.\n\n" + describe(e));
+            String type = mode == ImportMode.EVENTS ? "Event Sheet" : "AthleteEvent Sheet";
+            Main.showError("Could not import the selected " + type + ".\n\n" + describe(e));
+            return false;
         }
     }
 
@@ -140,9 +267,23 @@ public class UI {
      * Event#/Length/Stroke/Gender/Relay/#ppl/AgeGroup
      *
      * Swimmer format:
-     * Lastname/Firstname/Ev#/Ev#/Ev#/(if relay)swimmer#
+     * Lastname/Firstname/Ev#/SeedTime/Ev#/SeedTime/(if relay)swimmer#
+     * Seed time defaults to "NT" when none is available.
      */
     public static ImportResult importExcel(Path xlsxFile, Path meetFolder, String name) throws Exception {
+        return importExcel(xlsxFile, meetFolder, name, ImportMode.ANY);
+    }
+
+    static ImportResult importEventSheet(Path xlsxFile, Path meetFolder, String name) throws Exception {
+        return importExcel(xlsxFile, meetFolder, name, ImportMode.EVENTS);
+    }
+
+    static ImportResult importAthleteSheet(Path xlsxFile, Path meetFolder, String name) throws Exception {
+        return importExcel(xlsxFile, meetFolder, name, ImportMode.ATHLETES);
+    }
+
+    private static ImportResult importExcel(
+            Path xlsxFile, Path meetFolder, String name, ImportMode mode) throws Exception {
         if (xlsxFile == null || !Files.isRegularFile(xlsxFile)) {
             throw new IllegalArgumentException("The selected Excel file does not exist.");
         }
@@ -164,7 +305,7 @@ public class UI {
         try (InputStream input = Files.newInputStream(xlsxFile);
              Workbook workbook = WorkbookFactory.create(input)) {
 
-            data = readWorkbook(workbook, lengthUnit);
+            data = readWorkbook(workbook, lengthUnit, mode);
         }
 
         if (data.events.isEmpty() && data.swimmers.isEmpty()) {
@@ -184,7 +325,7 @@ public class UI {
 
         for (int i = 4; i < existing.size(); i++) {
             String line = existing.get(i);
-            if (line.isBlank()) {
+            if (line.isBlank() || isSwimSeparator(line)) {
                 continue;
             }
             if (isEventLine(line)) {
@@ -199,6 +340,9 @@ public class UI {
 
         List<String> output = new ArrayList<>(setup);
         output.addAll(events);
+        if (!events.isEmpty() && !swimmers.isEmpty()) {
+            output.add(SWIM_SECTION_SEPARATOR);
+        }
         output.addAll(swimmers);
 
         Files.write(swimFile, output, StandardCharsets.UTF_8,
@@ -237,6 +381,11 @@ public class UI {
         return "m";
     }
 
+    private static boolean isSwimSeparator(String line) {
+        String trimmed = line == null ? "" : line.trim();
+        return !trimmed.isEmpty() && trimmed.matches("=+");
+    }
+
     private static boolean isEventLine(String line) {
         String[] parts = line.split("/", -1);
 
@@ -251,7 +400,8 @@ public class UI {
         return numericEvent && lengthWithUnit;
     }
 
-    private static WorkbookData readWorkbook(Workbook workbook, String lengthUnit) {
+    private static WorkbookData readWorkbook(
+            Workbook workbook, String lengthUnit, ImportMode mode) {
         DataFormatter formatter = new DataFormatter(Locale.ROOT);
         FormulaEvaluator evaluator = workbook.getCreationHelper().createFormulaEvaluator();
         WorkbookData data = new WorkbookData();
@@ -265,14 +415,18 @@ public class UI {
             EventHeaderInfo eventHeader = findEventHeader(sheet, formatter, evaluator);
             if (eventHeader != null) {
                 foundEventHeader = true;
-                data.events.addAll(parseEvents(sheet, eventHeader, formatter, evaluator, lengthUnit, data.eventDefs));
+                if (mode != ImportMode.ATHLETES) {
+                    data.events.addAll(parseEvents(sheet, eventHeader, formatter, evaluator, lengthUnit, data.eventDefs));
+                }
                 continue;
             }
 
             HeaderInfo header = findHeader(sheet, formatter, evaluator);
             if (header != null) {
                 foundRosterHeader = true;
-                data.rosterEntries.addAll(parseRosterEntries(sheet, header, formatter, evaluator));
+                if (mode != ImportMode.EVENTS) {
+                    data.rosterEntries.addAll(parseRosterEntries(sheet, header, formatter, evaluator));
+                }
             }
         }
 
@@ -283,22 +437,56 @@ public class UI {
             data.swimmers.add(formatRosterLine(entry));
         }
 
-        if (!foundEventHeader && !foundRosterHeader) {
-            throw new IllegalArgumentException(
-                    "No event or roster sheet found.\n\n"
-                            + "Expected an event sheet with 'Event #', 'Length', 'Stroke', "
-                            + "'Gender', 'Relay', '# of participants (if relay)' and 'Age Group' "
-                            + "headers, or a roster sheet with 'Last Name' and 'First Name' headers.");
-        }
+        if (mode == ImportMode.EVENTS) {
+            if (!foundEventHeader) {
+                if (foundRosterHeader) {
+                    throw new IllegalArgumentException(
+                            "This file looks like an AthleteEvent roster sheet, not an Event Sheet.\n\n"
+                                    + "Please use the Import AthleteEvent Sheet option for this file.");
+                }
+                throw new IllegalArgumentException(
+                        "No Event Sheet was found in the workbook.\n\n"
+                                + "Expected headers: 'Event #', 'Length', 'Stroke', 'Gender', "
+                                + "'Relay', '# of participants (if relay)' and 'Age Group'.");
+            }
+            if (data.events.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "No filled event rows were found in the Event Sheet.");
+            }
+        } else if (mode == ImportMode.ATHLETES) {
+            if (!foundRosterHeader) {
+                if (foundEventHeader) {
+                    throw new IllegalArgumentException(
+                            "This file looks like an Event Sheet, not an AthleteEvent roster sheet.\n\n"
+                                    + "Please use the Import Event Sheet option for this file.");
+                }
+                throw new IllegalArgumentException(
+                        "No AthleteEvent roster sheet was found in the workbook.\n\n"
+                                + "Expected headers: 'Last Name', 'First Name', event columns, "
+                                + "and optional 'Seed time' / 'Relay Swimmer #' columns.");
+            }
+            if (data.swimmers.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "No swimmer rows with selected events (TRUE/event numbers) were found in the AthleteEvent sheet.");
+            }
+        } else {
+            if (!foundEventHeader && !foundRosterHeader) {
+                throw new IllegalArgumentException(
+                        "No event or roster sheet found.\n\n"
+                                + "Expected an event sheet with 'Event #', 'Length', 'Stroke', "
+                                + "'Gender', 'Relay', '# of participants (if relay)' and 'Age Group' "
+                                + "headers, or a roster sheet with 'Last Name' and 'First Name' headers.");
+            }
 
-        if (foundEventHeader && data.events.isEmpty() && !foundRosterHeader) {
-            throw new IllegalArgumentException(
-                    "No filled event rows were found in the event sheet.");
-        }
+            if (foundEventHeader && data.events.isEmpty() && !foundRosterHeader) {
+                throw new IllegalArgumentException(
+                        "No filled event rows were found in the event sheet.");
+            }
 
-        if (foundRosterHeader && data.swimmers.isEmpty() && !foundEventHeader) {
-            throw new IllegalArgumentException(
-                    "No swimmer rows with event numbers were found in the roster sheet.");
+            if (foundRosterHeader && data.swimmers.isEmpty() && !foundEventHeader) {
+                throw new IllegalArgumentException(
+                        "No swimmer rows with selected events (TRUE/event numbers) were found in the roster sheet.");
+            }
         }
 
         return data;
@@ -503,8 +691,10 @@ public class UI {
             int lastNameCol = -1;
             int firstNameCol = -1;
             int relayCol = -1;
+            int lastEventCol = -1;
             List<Integer> eventCols = new ArrayList<>();
             Map<Integer, Integer> eventHeaderNumbers = new HashMap<>();
+            Map<Integer, Integer> seedTimeCols = new HashMap<>();
 
             for (int c = 0; c < row.getLastCellNum(); c++) {
                 String header = normalizeHeader(cellText(row.getCell(c), formatter, evaluator));
@@ -521,10 +711,13 @@ public class UI {
                     relayCol = c;
                 } else if (isEventHeader(header)) {
                     eventCols.add(c);
-                    Matcher matcher = HEADER_NUMBER.matcher(header);
-                    if (matcher.find()) {
-                        eventHeaderNumbers.put(c, Integer.parseInt(matcher.group(1)));
+                    lastEventCol = c;
+                    Integer eventNumber = eventNumberForHeader(header);
+                    if (eventNumber != null) {
+                        eventHeaderNumbers.put(c, eventNumber);
                     }
+                } else if (lastEventCol >= 0 && isSeedTimeHeader(header)) {
+                    seedTimeCols.putIfAbsent(lastEventCol, c);
                 }
             }
 
@@ -535,6 +728,7 @@ public class UI {
                         firstNameCol,
                         eventCols,
                         eventHeaderNumbers,
+                        seedTimeCols,
                         relayCol);
             }
         }
@@ -568,11 +762,23 @@ public class UI {
                 continue;
             }
 
-            LinkedHashSet<String> events = new LinkedHashSet<>();
+            LinkedHashMap<String, String> eventSeedTimes = new LinkedHashMap<>();
 
             for (int col : header.eventCols) {
                 String value = cellText(row.getCell(col), formatter, evaluator);
-                events.addAll(parseEventNumbers(value, header.eventHeaderNumbers.get(col)));
+                List<String> selectedEvents =
+                        parseEventSelection(value, header.eventHeaderNumbers.get(col));
+
+                String seedTime = "NT";
+                Integer seedCol = header.seedTimeCols.get(col);
+                if (seedCol != null) {
+                    seedTime = normalizeSeedTime(
+                            cellText(row.getCell(seedCol), formatter, evaluator));
+                }
+
+                for (String eventNumber : selectedEvents) {
+                    eventSeedTimes.putIfAbsent(eventNumber, seedTime);
+                }
             }
 
             String relaySwimmer = "";
@@ -581,16 +787,11 @@ public class UI {
                         cellText(row.getCell(header.relayCol), formatter, evaluator));
             }
 
-            if (events.isEmpty() && relaySwimmer.isEmpty()) {
+            if (eventSeedTimes.isEmpty() && relaySwimmer.isEmpty()) {
                 continue;
             }
 
-            List<String> eventList = new ArrayList<>(events);
-            if (!relaySwimmer.isEmpty()) {
-                eventList.add(relaySwimmer);
-            }
-
-            entries.add(new RosterEntry(lastName, firstName, eventList));
+            entries.add(new RosterEntry(lastName, firstName, eventSeedTimes, relaySwimmer));
         }
 
         return entries;
@@ -600,9 +801,18 @@ public class UI {
         StringBuilder line = new StringBuilder();
         line.append(entry.lastName).append('/').append(entry.firstName);
 
-        for (String event : entry.events) {
-            line.append('/').append(event);
+        for (Map.Entry<String, String> event : entry.eventSeedTimes.entrySet()) {
+            line.append('/').append(event.getKey());
+            line.append('/').append(normalizeSeedTime(event.getValue()));
         }
+
+        if (entry.relaySwimmer != null && !entry.relaySwimmer.isEmpty()) {
+            line.append('/').append(entry.relaySwimmer);
+        }
+
+        // Each event/seed-time pair is slash-terminated:
+        // Lastname/Firstname/Ev#/SeedTime/Ev#/SeedTime/
+        line.append('/');
 
         return line.toString();
     }
@@ -766,7 +976,7 @@ public class UI {
         }
 
         for (String line : lines) {
-            if (line == null || line.isBlank() || isEventLine(line)) {
+            if (line == null || line.isBlank() || isEventLine(line) || isSwimSeparator(line)) {
                 continue;
             }
 
@@ -781,16 +991,58 @@ public class UI {
                 continue;
             }
 
-            List<String> events = new ArrayList<>();
+            List<String> tail = new ArrayList<>();
             for (int i = 2; i < parts.length; i++) {
                 String value = parts[i].trim();
                 if (!value.isEmpty()) {
-                    events.add(value);
+                    tail.add(value);
                 }
             }
 
-            if (!events.isEmpty()) {
-                entries.add(new RosterEntry(lastName, firstName, events));
+            if (tail.isEmpty()) {
+                continue;
+            }
+
+            boolean allIntegers = true;
+            for (String value : tail) {
+                if (!value.matches("\\d+(?:\\.0+)?")) {
+                    allIntegers = false;
+                    break;
+                }
+            }
+
+            LinkedHashMap<String, String> eventSeedTimes = new LinkedHashMap<>();
+            String relaySwimmer = "";
+
+            if (allIntegers) {
+                // Older .swim lines had only event numbers; default their seed times to NT.
+                for (String value : tail) {
+                    eventSeedTimes.putIfAbsent(normalizeNumber(value), "NT");
+                }
+            } else {
+                int i = 0;
+                while (i + 1 < tail.size()) {
+                    String eventToken = tail.get(i);
+                    if (!eventToken.matches("\\d+(?:\\.0+)?")) {
+                        break;
+                    }
+                    String seedToken = tail.get(i + 1);
+                    eventSeedTimes.putIfAbsent(
+                            normalizeNumber(eventToken), normalizeSeedTime(seedToken));
+                    i += 2;
+                }
+                if (i < tail.size()) {
+                    String leftover = tail.get(i);
+                    if (!eventSeedTimes.isEmpty()) {
+                        relaySwimmer = leftover;
+                    } else if (leftover.matches("\\d+(?:\\.0+)?")) {
+                        eventSeedTimes.putIfAbsent(normalizeNumber(leftover), "NT");
+                    }
+                }
+            }
+
+            if (!eventSeedTimes.isEmpty() || !relaySwimmer.isEmpty()) {
+                entries.add(new RosterEntry(lastName, firstName, eventSeedTimes, relaySwimmer));
             }
         }
 
@@ -819,7 +1071,7 @@ public class UI {
         // roster entries that don't have a definition.
         Map<String, EventDef> allDefs = new HashMap<>(eventDefs);
         for (RosterEntry entry : rosterEntries) {
-            for (String evNumRaw : entry.events) {
+            for (String evNumRaw : entry.eventSeedTimes.keySet()) {
                 String evNum = normalizeNumber(evNumRaw);
                 if (!evNum.matches("\\d+")) {
                     continue;
@@ -848,30 +1100,41 @@ public class UI {
         try (Workbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook()) {
             Sheet sheet = workbook.createSheet("Athlete Events");
 
-            Row header = sheet.createRow(0);
+            // Row 0: team name (entered once; applies to everyone on this sheet).
+            Row teamRow = sheet.createRow(0);
+            teamRow.createCell(0).setCellValue("Team Name:");
+
+            // Row 1: headers.
+            Row header = sheet.createRow(1);
             header.createCell(0).setCellValue("Last Name");
             header.createCell(1).setCellValue("First Name");
             for (int i = 0; i < orderedEvents.size(); i++) {
-                header.createCell(2 + i).setCellValue(formatEventName(orderedEvents.get(i)));
+                int base = 2 + (i * 2);
+                header.createCell(base).setCellValue(formatEventName(orderedEvents.get(i)));
+                header.createCell(base + 1).setCellValue("Seed time");
             }
 
-            int rowNum = 1;
+            int rowNum = 2;
             for (RosterEntry entry : rosterEntries) {
                 Row row = sheet.createRow(rowNum++);
                 row.createCell(0).setCellValue(entry.lastName);
                 row.createCell(1).setCellValue(entry.firstName);
 
-                // Default every event to FALSE so the sheet is easy to tick.
+                // Default every event to FALSE; leave seed time blank.
                 for (int i = 0; i < orderedEvents.size(); i++) {
-                    row.createCell(2 + i).setCellValue(false);
+                    int base = 2 + (i * 2);
+                    row.createCell(base).setCellValue(false);
+                    row.createCell(base + 1).setCellValue("");
                 }
 
-                // Mark TRUE for events the athlete is entered in.
-                for (String evNumRaw : entry.events) {
-                    String evNum = normalizeNumber(evNumRaw);
+                // Mark TRUE for events the athlete is entered in and fill the seed time.
+                for (Map.Entry<String, String> selected : entry.eventSeedTimes.entrySet()) {
+                    String evNum = normalizeNumber(selected.getKey());
                     for (int i = 0; i < orderedEvents.size(); i++) {
                         if (normalizeNumber(orderedEvents.get(i).eventNumber).equals(evNum)) {
-                            row.getCell(2 + i).setCellValue(true);
+                            row.getCell(2 + (i * 2)).setCellValue(true);
+                            row.getCell(2 + (i * 2) + 1)
+                                    .setCellValue(normalizeSeedTime(selected.getValue()));
                             break;
                         }
                     }
@@ -880,20 +1143,22 @@ public class UI {
 
             // Pre-fill 50 data rows total with FALSE under each event so the
             // sheet is ready to edit.
-            int minRows = 50;
+            int minRows = 51; // header is row 1, so 50 data rows end at row 51
             while (rowNum <= minRows) {
                 Row row = sheet.createRow(rowNum++);
                 row.createCell(0).setCellValue("");
                 row.createCell(1).setCellValue("");
                 for (int i = 0; i < orderedEvents.size(); i++) {
-                    row.createCell(2 + i).setCellValue(false);
+                    int base = 2 + (i * 2);
+                    row.createCell(base).setCellValue(false);
+                    row.createCell(base + 1).setCellValue("");
                 }
             }
 
             // Freeze header and name columns for easier editing.
-            sheet.createFreezePane(2, 1);
+            sheet.createFreezePane(2, 2);
 
-            for (int c = 0; c < 2 + orderedEvents.size(); c++) {
+            for (int c = 0; c < 2 + (orderedEvents.size() * 2); c++) {
                 sheet.autoSizeColumn(c);
             }
 
@@ -902,6 +1167,47 @@ public class UI {
         }
 
         return out;
+    }
+
+    private static List<String> parseEventSelection(String value, Integer headerNumber) {
+        List<String> events = new ArrayList<>();
+        String trimmed = value == null ? "" : value.trim();
+
+        if (trimmed.isEmpty()) {
+            return events;
+        }
+
+        if (headerNumber != null) {
+            if (TRUTHY_MARKER.matcher(trimmed).matches()) {
+                events.add(String.valueOf(headerNumber));
+                return events;
+            }
+
+            String lower = trimmed.toLowerCase(Locale.ROOT);
+            if (lower.equals("false") || lower.equals("no") || lower.equals("n")
+                    || lower.equals("off")) {
+                return events;
+            }
+
+            if (trimmed.matches("\\d+(?:\\.0+)?")) {
+                if (Double.parseDouble(trimmed) != 0) {
+                    events.add(String.valueOf(headerNumber));
+                }
+                return events;
+            }
+        }
+
+        return parseEventNumbers(trimmed, headerNumber);
+    }
+
+    private static String normalizeSeedTime(String value) {
+        String trimmed = value == null ? "" : value.trim();
+
+        if (trimmed.isEmpty() || trimmed.equalsIgnoreCase("NT")) {
+            return "NT";
+        }
+
+        return sanitizeField(trimmed);
     }
 
     private static List<String> parseEventNumbers(String value, Integer headerNumber) {
@@ -1065,6 +1371,27 @@ public class UI {
         return EVENT_HEADER.matcher(header).matches();
     }
 
+    private static Integer eventNumberForHeader(String header) {
+        Matcher matcher = EVENT_HEADER_NUMBER.matcher(header);
+        if (matcher.find()) {
+            return Integer.parseInt(matcher.group(1));
+        }
+
+        matcher = HEADER_NUMBER.matcher(header);
+        if (matcher.find()) {
+            return Integer.parseInt(matcher.group(1));
+        }
+
+        return null;
+    }
+
+    private static boolean isSeedTimeHeader(String header) {
+        return header.equals("seed time")
+                || header.equals("seed")
+                || header.equals("entry time")
+                || header.equals("time");
+    }
+
     private static String sanitizeField(String value) {
         if (value == null) {
             return "";
@@ -1100,12 +1427,15 @@ public class UI {
     private static class RosterEntry {
         final String lastName;
         final String firstName;
-        final List<String> events;
+        final LinkedHashMap<String, String> eventSeedTimes;
+        final String relaySwimmer;
 
-        RosterEntry(String lastName, String firstName, List<String> events) {
+        RosterEntry(String lastName, String firstName,
+                    LinkedHashMap<String, String> eventSeedTimes, String relaySwimmer) {
             this.lastName = lastName;
             this.firstName = firstName;
-            this.events = events;
+            this.eventSeedTimes = eventSeedTimes;
+            this.relaySwimmer = relaySwimmer;
         }
     }
 
@@ -1166,6 +1496,7 @@ public class UI {
         final int firstNameCol;
         final List<Integer> eventCols;
         final Map<Integer, Integer> eventHeaderNumbers;
+        final Map<Integer, Integer> seedTimeCols;
         final int relayCol;
 
         HeaderInfo(
@@ -1174,12 +1505,14 @@ public class UI {
                 int firstNameCol,
                 List<Integer> eventCols,
                 Map<Integer, Integer> eventHeaderNumbers,
+                Map<Integer, Integer> seedTimeCols,
                 int relayCol) {
             this.headerRow = headerRow;
             this.lastNameCol = lastNameCol;
             this.firstNameCol = firstNameCol;
             this.eventCols = eventCols;
             this.eventHeaderNumbers = eventHeaderNumbers;
+            this.seedTimeCols = seedTimeCols;
             this.relayCol = relayCol;
         }
     }

@@ -1,12 +1,18 @@
+import com.formdev.flatlaf.FlatDarculaLaf;
+import com.formdev.flatlaf.FlatIntelliJLaf;
+import com.formdev.flatlaf.extras.FlatSVGIcon;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 
 import java.io.*;
 import java.nio.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.prefs.Preferences;
 import java.util.regex.Pattern;
 
 public class Main {
@@ -28,44 +34,51 @@ public class Main {
       private static final Pattern ILLEGAL_NAME_CHARACTERS =
               Pattern.compile("[\\\\/:*?\"<>.| ]");
 
+      private static final String THEME_PREF_KEY = "theme";
+      private static final Preferences PREFS =
+              Preferences.userNodeForPackage(Main.class);
+
       void main(String[] args) {
+        applySavedTheme();
+
          // Setup
         JFrame frame = new JFrame("Free Meet Manager 1.0");
         frame.setSize(1280, 720);
         frame.setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        JPanel mainPanel = new JPanel();
-        mainPanel.setLayout(null);
+
+        JPanel mainPanel = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.insets = new Insets(0, 0, 8, 0);
+
+        JLabel titleLabel = new JLabel("Free Meet Manager");
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 28f));
+        gbc.gridy = 0;
+        mainPanel.add(titleLabel, gbc);
+
+        JLabel subtitleLabel = new JLabel("Simple swim meet setup and event management");
+        subtitleLabel.setForeground(UIManager.getColor("Label.disabledForeground"));
+        gbc.gridy = 1;
+        gbc.insets = new Insets(0, 0, 24, 0);
+        mainPanel.add(subtitleLabel, gbc);
+
         JButton newMeet = new JButton("New Meet");
+        newMeet.setPreferredSize(new Dimension(320, 55));
+        gbc.gridy = 2;
+        gbc.insets = new Insets(0, 0, 12, 0);
+        mainPanel.add(newMeet, gbc);
+
         JButton openMeet = new JButton("Open Meet File");
-        mainPanel.add(newMeet);
-        mainPanel.add(openMeet);
+        openMeet.setPreferredSize(new Dimension(320, 55));
+        gbc.gridy = 3;
+        gbc.insets = new Insets(0, 0, 20, 0);
+        mainPanel.add(openMeet, gbc);
 
-        int newMeetWidth = 400;
-        int newMeetHeight = 200;
-        int newMeetYOffset = 30;
-
-         int openMeetWidth = 200;
-         int openMeetHeight = 100;
-         int openMeetYOffset = (int) Math.floor((newMeetYOffset-22.5) + newMeetHeight);
-
-
-
-        //Scaling
-         mainPanel.addComponentListener(new ComponentAdapter() {
-             @Override
-             public void componentResized(ComponentEvent e) {
-                 int nMx = (mainPanel.getWidth() - newMeetWidth) / 2;
-                 int nMy = ((mainPanel.getHeight() - newMeetHeight) / 2) + newMeetYOffset;
-
-                 newMeet.setBounds(nMx, nMy, newMeetWidth, newMeetHeight);
-
-                 int oMx = (mainPanel.getWidth() - openMeetWidth) / 2;
-                 int oMy = ((mainPanel.getHeight() - openMeetHeight) / 2) + openMeetYOffset;
-
-                 openMeet.setBounds(oMx, oMy, openMeetWidth, openMeetHeight);
-             }
-         });
+        JToggleButton themeButton = createThemeToggleButton();
+        gbc.gridy = 4;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        mainPanel.add(themeButton, gbc);
 
          //Button Press Detection
 
@@ -88,6 +101,185 @@ public class Main {
 
 
      }
+
+    // ========================================================
+    // THEME (FlatLaf light / dark)
+    // ========================================================
+
+    public static boolean isDarkMode() {
+        return "dark".equalsIgnoreCase(PREFS.get(THEME_PREF_KEY, "light"));
+    }
+
+    public static void applySavedTheme() {
+        applyTheme(isDarkMode());
+    }
+
+    public static void setDarkMode(boolean dark) {
+        PREFS.put(THEME_PREF_KEY, dark ? "dark" : "light");
+        applyTheme(dark);
+    }
+
+    private static void applyTheme(boolean dark) {
+        try {
+            if (dark) {
+                FlatDarculaLaf.setup();
+            } else {
+                FlatIntelliJLaf.setup();
+            }
+        } catch (Exception e) {
+            System.err.println("Could not apply theme: " + describe(e));
+        }
+
+        SwingUtilities.invokeLater(() -> {
+            for (Window window : Window.getWindows()) {
+                SwingUtilities.updateComponentTreeUI(window);
+                window.repaint();
+            }
+        });
+    }
+
+    public static JToggleButton createThemeToggleButton() {
+        Icon sunIcon = loadThemeIcon("sun.svg", 14);
+        Icon moonIcon = loadThemeIcon("moon.svg", 14);
+
+        ThemeSwitch toggle = new ThemeSwitch(sunIcon, moonIcon);
+        toggle.setSelected(isDarkMode());
+        toggle.setToolTipText(isDarkMode()
+                ? "Switch to light mode"
+                : "Switch to dark mode");
+        toggle.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                boolean dark = toggle.isSelected();
+                setDarkMode(dark);
+                toggle.setToolTipText(dark
+                        ? "Switch to light mode"
+                        : "Switch to dark mode");
+                toggle.repaint();
+            }
+        });
+        return toggle;
+    }
+
+    private static Icon loadThemeIcon(String fileName, int size) {
+        try {
+            String svg = readThemeSvg(fileName);
+            if (svg != null) {
+                FlatSVGIcon icon = new FlatSVGIcon(new ByteArrayInputStream(
+                        prepareSvg(svg).getBytes(StandardCharsets.UTF_8)));
+                if (icon.hasFound()) {
+                    return icon.derive(size, size);
+                }
+            }
+        } catch (IOException ignored) {
+            // Return null below so the switch still renders without icons.
+        }
+
+        return null;
+    }
+
+    private static String readThemeSvg(String fileName) throws IOException {
+        try (InputStream in = Main.class.getResourceAsStream("/" + fileName)) {
+            if (in != null) {
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+        }
+
+        // Fall back to the source folder when running from an IDE build
+        // that has not copied src/ resources yet.
+        Path fallback = Paths.get("src", fileName);
+        if (Files.isReadable(fallback)) {
+            return Files.readString(fallback);
+        }
+
+        return null;
+    }
+
+    private static String prepareSvg(String svg) {
+        // SVGs from SVG Repo carry style="width: 1em; height: 1em;
+        // overflow: hidden; ...". JSVG mis-scales the viewBox when that
+        // style is present, clipping the right and bottom edges.
+        String cleaned = svg.replaceAll("\\s+style=\"[^\"]*\"", "");
+        cleaned = cleaned.replaceAll("\\s+class=\"[^\"]*\"", "");
+        return cleaned;
+    }
+
+    /**
+     * Small pill-shaped light/dark switch with the active icon in its knob.
+     */
+    private static class ThemeSwitch extends JToggleButton {
+        private static final int TRACK_WIDTH = 56;
+        private static final int TRACK_HEIGHT = 28;
+
+        private final Icon sunIcon;
+        private final Icon moonIcon;
+
+        ThemeSwitch(Icon sunIcon, Icon moonIcon) {
+            this.sunIcon = sunIcon;
+            this.moonIcon = moonIcon;
+
+            setOpaque(false);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setFocusable(false);
+            setRolloverEnabled(true);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setPreferredSize(new Dimension(TRACK_WIDTH, TRACK_HEIGHT));
+            setMinimumSize(new Dimension(TRACK_WIDTH, TRACK_HEIGHT));
+            setMaximumSize(new Dimension(TRACK_WIDTH, TRACK_HEIGHT));
+            getAccessibleContext().setAccessibleName("Dark mode switch");
+            getAccessibleContext().setAccessibleDescription(
+                    "Switch between light and dark mode");
+
+            getModel().addChangeListener(e -> repaint());
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+            int width = getWidth();
+            int height = getHeight();
+            int trackHeight = Math.min(TRACK_HEIGHT, height - 2);
+            int trackY = (height - trackHeight) / 2;
+            boolean dark = isSelected();
+
+            Color trackColor = dark
+                    ? new Color(0x4C6EF5)
+                    : new Color(0x9AA7B8);
+            if (isEnabled() && getModel().isRollover()) {
+                trackColor = dark
+                        ? new Color(0x5C7CFA)
+                        : new Color(0x8896A8);
+            }
+            g2.setColor(trackColor);
+            g2.fillRoundRect(1, trackY, width - 2, trackHeight,
+                    trackHeight, trackHeight);
+
+            int knobSize = trackHeight - 6;
+            int knobX = dark ? width - knobSize - 4 : 4;
+            int knobY = (height - knobSize) / 2;
+
+            g2.setColor(new Color(0, 0, 0, 35));
+            g2.fillOval(knobX, knobY + 1, knobSize, knobSize);
+            g2.setColor(new Color(255, 255, 255));
+            g2.fillOval(knobX, knobY, knobSize, knobSize);
+
+            Icon icon = dark ? moonIcon : sunIcon;
+            if (icon != null) {
+                int iconX = knobX + (knobSize - icon.getIconWidth()) / 2;
+                int iconY = knobY + (knobSize - icon.getIconHeight()) / 2;
+                icon.paintIcon(this, g2, iconX, iconY);
+            }
+
+            g2.dispose();
+        }
+    }
     public void newMeet(JFrame frame, Dimension sizeOfFrame){
          boolean fullscreen = isFullscreen(frame);
 
