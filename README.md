@@ -96,7 +96,7 @@ A free desktop app for managing swim meets through a clear, simple-to-use interf
 
 See [What's next](What's%20Next.md).
 
-## Getting Started
+# Getting Started
 
 
 ## Standard Installation
