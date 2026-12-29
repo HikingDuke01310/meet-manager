@@ -158,6 +158,11 @@ public class NewMeetGUI {
                     return;
                 }
 
+                if (!Main.isValidMeetDate(meetDate)) {
+                    Main.showError("Please enter a valid meet date in DD/MM/YYYY format (for example 29/12/2026).");
+                    return;
+                }
+
                 if (defaultPath.isEmpty()) {
                     Main.showError("Please enter the full path to the folder where the meet file should be saved.");
                     return;

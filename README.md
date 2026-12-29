@@ -1,20 +1,24 @@
 # Meet Manager 1.0
 
-A free desktop app for managing swim meets. It creates a meet folder with a `.swim` file and a formatted Excel event spreadsheet.
+A free desktop app for managing swim meets, from event setup and athlete registration through heat sheets, results entry, and results sheets.
 
 ## Features
 
-- **Meet setup**: create a meet with name, pool length, lanes, date, and save location.
-- **Light/dark mode**: theme switch (remembered between launches).
-- **Generated files**: `<Meet Name>.swim` and `<Meet Name>.xlsx` in the meet folder.
+- **Meet setup**: create and open meets with pool length, lanes, date, and save location.
+- **Meet files**: works with the meet's `.swim` file and formatted Excel workbooks.
 - **Excel import** (separate screens):
   - Event Sheet import for event definitions.
-  - AthleteEvent import for swimmer entries and seed times (`NT` when missing).
+  - AthleteEvent import for swimmers, event selections, and seed times (`NT` when missing).
+- **Direct editing**: add, edit, and delete events and athlete names/entries inside the app; changes update the `.swim` file and spreadsheets.
+- **Spreadsheet editor**: open the Event and AthleteEvent `.xlsx` files in-app, with checkboxes for relay and participation flags.
 - **Athlete-event sheet**: generates `<Meet Name>-AthleteEvents.xlsx` for event selections and seed times.
+- **Heat sheet PDF**: generates `<Meet Name>-HeatSheet.pdf` with seeded heats, lane assignments, and relay support.
+- **Results entry workspace**: enter finals times and DQs, auto-calculates places, supports multiple heats, and saves results automatically.
+- **Results sheet PDF**: generates `<Meet Name>-ResultsSheet.pdf` sorted by place, with seed and finals times and `--` for DQs.
+- **Time handling**: normalizes entered times (for example, `1.23.45` to `1:23.45`).
+- **Light/dark mode**: theme switch (remembered between launches).
 
-## Upcoming Features
-
-See [What's next](What's%20Next.md).
+See [What's next](What's%20Next.md) for planned work.
 
 # Getting Started
 

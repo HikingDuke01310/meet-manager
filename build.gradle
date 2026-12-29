@@ -23,6 +23,7 @@ dependencies {
     implementation 'com.formdev:flatlaf:3.8'
     implementation 'com.formdev:flatlaf-extras:3.8'
     implementation 'org.apache.poi:poi-ooxml:6.0.1'
+    implementation 'org.apache.pdfbox:pdfbox:3.0.8'
     implementation fileTree(
             dir: libreOfficeJava,
             include: [
@@ -36,6 +37,9 @@ dependencies {
 
 application {
     mainClass = 'Main' // Change this if your class has another name
+    // FlatLaf loads a native helper library; allow that on newer JDKs so the
+    // JVM doesn't print native-access warnings.
+    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
 processResources {
@@ -47,6 +51,7 @@ processResources {
 
 tasks.test {
     useJUnitPlatform()
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
 }
 
 // Build a macOS application
@@ -71,6 +76,7 @@ tasks.register('Mac', Exec) {
             .dir("install/${project.name}/lib").get().asFile.absolutePath,
             '--main-jar', mainJar,
             '--main-class', application.mainClass.get(),
+            '--java-options', '--enable-native-access=ALL-UNNAMED',
             '--dest', destDir.absolutePath
     )
 }
@@ -125,6 +131,7 @@ tasks.named('Mac') {
                 .dir("install/${project.name}/lib").get().asFile.absolutePath,
                 '--main-jar', winMainJar,
                 '--main-class', application.mainClass.get(),
+                '--java-options', '--enable-native-access=ALL-UNNAMED',
                 '--dest', winDestDir.absolutePath
         )
     }

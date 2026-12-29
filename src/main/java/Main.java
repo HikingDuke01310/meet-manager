@@ -12,6 +12,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
 import java.util.prefs.Preferences;
 import java.util.regex.Pattern;
 
@@ -93,6 +96,8 @@ public class Main {
          openMeet.addActionListener(new ActionListener() {
              @Override
              public void actionPerformed(ActionEvent e) {
+                 Dimension frameSize = frame.getSize();
+                 OpenMeetGUI.openMeet(frame, frameSize);
              }
          });
 
@@ -136,6 +141,25 @@ public class Main {
                 window.repaint();
             }
         });
+    }
+
+    private static final DateTimeFormatter MEET_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+
+    public static boolean isValidMeetDate(String value) {
+        if (value == null) {
+            return false;
+        }
+        String trimmed = value.trim();
+        if (!trimmed.matches("\\d{2}/\\d{2}/\\d{4}")) {
+            return false;
+        }
+        try {
+            LocalDate.parse(trimmed, MEET_DATE_FORMAT);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public static JToggleButton createThemeToggleButton() {
@@ -572,7 +596,7 @@ public class Main {
                 && ILLEGAL_NAME_CHARACTERS.matcher(trimmed).find();
     }
 
-    private static String describe(Exception e) {
+    public static String describe(Exception e) {
 
         String message = e.getMessage();
 
