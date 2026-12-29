@@ -5,16 +5,32 @@ A free desktop app for managing swim meets, from event setup and athlete registr
 ## Features
 
 - **Meet setup**: create and open meets with pool length, lanes, date, and save location.
+<img width="1392" height="832" alt="1" src="https://github.com/user-attachments/assets/ab598ed0-85f3-47cb-a006-1d0d87b15918" />
+<img width="1392" height="832" alt="6" src="https://github.com/user-attachments/assets/a89aad44-6aee-4d1f-bbaa-b8de11839b64" />
+
 - **Meet files**: works with the meet's `.swim` file and formatted Excel workbooks.
 - **Excel import** (separate screens):
   - Event Sheet import for event definitions.
   - AthleteEvent import for swimmers, event selections, and seed times (`NT` when missing).
 - **Direct editing**: add, edit, and delete events and athlete names/entries inside the app; changes update the `.swim` file and spreadsheets.
+
+<img width="1274" height="720" alt="8" src="https://github.com/user-attachments/assets/9b3af313-08ed-4f1e-b2d1-89414ee720f4" />
+<img width="1274" height="720" alt="11" src="https://github.com/user-attachments/assets/a26fbbeb-fa4e-4c08-b7a7-5387c47aa339" />
+<img width="1274" height="720" alt="12" src="https://github.com/user-attachments/assets/02d7be2a-39da-4b8b-a4f2-206667255e41" />
+
+
+
 - **Spreadsheet editor**: open the Event and AthleteEvent `.xlsx` files in-app, with checkboxes for relay and participation flags.
 - **Athlete-event sheet**: generates `<Meet Name>-AthleteEvents.xlsx` for event selections and seed times.
 - **Heat sheet PDF**: generates `<Meet Name>-HeatSheet.pdf` with seeded heats, lane assignments, and relay support.
+  <img width="972" height="630" alt="18" src="https://github.com/user-attachments/assets/9de77450-818c-48f7-acdc-a1a89b12bf44" />
+
 - **Results entry workspace**: enter finals times and DQs, auto-calculates places, supports multiple heats, and saves results automatically.
+  <img width="1274" height="720" alt="16" src="https://github.com/user-attachments/assets/eac28d5b-8d20-4807-a00e-918b8b2eface" />
+
 - **Results sheet PDF**: generates `<Meet Name>-ResultsSheet.pdf` sorted by place, with seed and finals times and `--` for DQs.
+  <img width="972" height="630" alt="20" src="https://github.com/user-attachments/assets/87346114-153b-4089-9c40-ca8320437bc1" />
+
 - **Time handling**: normalizes entered times (for example, `1.23.45` to `1:23.45`).
 - **Light/dark mode**: theme switch (remembered between launches).
 
