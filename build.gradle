@@ -181,6 +181,31 @@ def linuxArch = System.getProperty('os.arch')
 def flatpakArch = (linuxArch in ['aarch64', 'arm64']) ? 'aarch64'
         : (linuxArch in ['amd64', 'x86_64']) ? 'x86_64' : linuxArch
 
+def isLinuxHost = System.getProperty('os.name').toLowerCase().contains('linux')
+
+def isCommandAvailable = { String command ->
+    def pathEnv = System.getenv('PATH') ?: ''
+    return pathEnv.split(File.pathSeparator).any { String dir ->
+        def candidate = new File(dir, command)
+        return candidate.isFile() && candidate.canExecute()
+    }
+}
+
+def requireLinuxTools = { String taskName, List<String> tools, String installHint ->
+    if (!isLinuxHost) {
+        throw new GradleException(
+                "${taskName} can only run on Linux (current OS: ${System.getProperty('os.name')}). " +
+                        "jpackage cannot cross-build Linux packages on macOS or Windows. " +
+                        "Run this task on Linux (or in a Linux VM/container), or use the " +
+                        "'Linux packages' GitHub Actions workflow.")
+    }
+    def missing = tools.findAll { !isCommandAvailable(it) }
+    if (!missing.isEmpty()) {
+        throw new GradleException(
+                "${taskName} is missing required tool(s): ${missing.join(', ')}. ${installHint}")
+    }
+}
+
 // Portable Linux application image used by the Snap and Flatpak tasks.
 tasks.register('Linux', Exec) {
     dependsOn 'installDist'
@@ -191,6 +216,8 @@ tasks.register('Linux', Exec) {
     def appDir = new File(destDir, linuxAppName)
 
     doFirst {
+        requireLinuxTools('Linux', ['jpackage'],
+                'Install a JDK 25+ and make sure jpackage is on PATH.')
         delete appDir
         destDir.mkdirs()
     }
@@ -220,6 +247,8 @@ tasks.register('LinuxDeb', Exec) {
     def destDir = layout.buildDirectory.dir('linux/deb').get().asFile
 
     doFirst {
+        requireLinuxTools('LinuxDeb', ['jpackage', 'dpkg-deb', 'fakeroot'],
+                'Install a JDK 25+, dpkg-deb, and fakeroot (Debian/Ubuntu: sudo apt-get install fakeroot desktop-file-utils; Fedora: sudo dnf install dpkg fakeroot desktop-file-utils).')
         delete destDir
         destDir.mkdirs()
     }
@@ -254,6 +283,8 @@ tasks.register('LinuxRpm', Exec) {
     def destDir = layout.buildDirectory.dir('linux/rpm').get().asFile
 
     doFirst {
+        requireLinuxTools('LinuxRpm', ['jpackage', 'rpm', 'rpmbuild'],
+                'Install rpm-build (Fedora/RHEL: sudo dnf install rpm-build desktop-file-utils; Debian/Ubuntu: sudo apt-get install rpm desktop-file-utils).')
         delete destDir
         destDir.mkdirs()
     }
@@ -299,6 +330,8 @@ tasks.register('LinuxSnap', Exec) {
     commandLine(snapArgs)
 
     doFirst {
+        requireLinuxTools('LinuxSnap', ['snapcraft'],
+                'Install Snapcraft (https://snapcraft.io/snapcraft). Use -PsnapDestructive=true if you do not have LXD.')
         delete snapProjectDir, snapOutputDir
         snapOutputDir.mkdirs()
         snapSrcDir.mkdirs()
@@ -391,6 +424,8 @@ tasks.register('LinuxFlatpakBuild', Exec) {
     )
 
     doFirst {
+        requireLinuxTools('LinuxFlatpakBuild', ['flatpak', 'flatpak-builder'],
+                'Install flatpak and flatpak-builder (Fedora: sudo dnf install flatpak flatpak-builder; Debian/Ubuntu: sudo apt-get install flatpak flatpak-builder), then install the org.freedesktop.Platform and org.freedesktop.Sdk runtimes for the configured runtime version.')
         delete flatpakProjectDir, flatpakBuildDir, flatpakRepoDir
         def srcDir = new File(flatpakProjectDir, 'src')
         srcDir.mkdirs()
@@ -467,6 +502,8 @@ tasks.register('LinuxFlatpakBundle', Exec) {
     )
 
     doFirst {
+        requireLinuxTools('LinuxFlatpakBundle', ['flatpak'],
+                'Install flatpak.')
         delete outputFile
     }
 

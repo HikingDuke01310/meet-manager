@@ -89,7 +89,27 @@ To run it, open `build\win\Free Meet Manager\Free Meet Manager.exe` (keep the `a
 ./gradlew LinuxFlatpak   # .flatpak in build/linux/flatpak/
 ./gradlew LinuxAll       # all of the above packages
 ```
-Requires `jpackage` (included with JDK), `dpkg-deb`/`fakeroot` for `.deb`, `rpm-build` for `.rpm`, `snapcraft` for Snap, and `flatpak`/`flatpak-builder` with the `org.freedesktop.Platform` and `org.freedesktop.Sdk` runtimes for Flatpak. Use `-PsnapDestructive=true` to build the Snap directly on the host instead of using snapcraft's container provider.
+These tasks must run on Linux because `jpackage` cannot cross-build Linux packages from macOS or Windows. They fail immediately with a clear message on other operating systems.
+
+On Fedora:
+
+```bash
+sudo dnf install rpm-build desktop-file-utils dpkg fakeroot flatpak flatpak-builder
+sudo snap install snapcraft --classic
+flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+```
+
+On Debian/Ubuntu:
+
+```bash
+sudo apt-get install fakeroot desktop-file-utils rpm flatpak flatpak-builder
+sudo snap install snapcraft --classic
+sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+sudo flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+```
+
+Use `-PsnapDestructive=true` to build the Snap directly on the host instead of using snapcraft's container provider. You can also build all four Linux package formats without a Linux machine by running the **Linux packages** GitHub Actions workflow (`Actions` → `Linux packages` → `Run workflow`); it uploads the `.deb`, `.rpm`, `.snap`, and `.flatpak` files as artifacts.
 
 ## License
 
