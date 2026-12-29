@@ -78,7 +78,7 @@ This creates:
 - `build\win\Free Meet Manager\` (portable app folder)
 - `build\win\Free Meet Manager-Windows.zip` (zip for distribution)
 
-To run it, open `build\win\Free Meet Manager\Free Meet Manager.exe` (keep the `app\` and `runtime\` folders next to it). Optionally, move those folders to ```%USERPROFILE%\AppData\Local\Programs```, or use InnoSetup (install it by double clicking on the ```.url``` file and downloading from the official website) and the ```.iss``` file. **NOTE: Please update the path for the git repo by scrolling to ```[Files]``` and replacing ```PATH\TO\``` to the real path.
+To run it, open `build\win\Free Meet Manager\Free Meet Manager.exe` (keep the `app\` and `runtime\` folders next to it). Optionally, move those folders to ```%USERPROFILE%\AppData\Local\Programs```, or use InnoSetup (install it by double clicking on the ```.url``` file and downloading from the official website) and the ```.iss``` file. **NOTE: Please update the path for the git repo by scrolling to ```[Files]``` and replacing ```PATH\TO\``` to the real path.**
 
 ## License
 
