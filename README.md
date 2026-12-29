@@ -80,6 +80,17 @@ This creates:
 
 To run it, open `build\win\Free Meet Manager\Free Meet Manager.exe` (keep the `app\` and `runtime\` folders next to it). Optionally, move those folders to ```%USERPROFILE%\AppData\Local\Programs```, or use InnoSetup (install it by double clicking on the ```.url``` file and downloading from the official website) and the ```.iss``` file. **NOTE: Please update the path in the ```.iss``` by scrolling to ```[Files]``` and replacing ```PATH\TO\``` to the real path.**
 
+#### Build Linux packages (on Linux)
+```bash
+./gradlew Linux          # portable app image in build/linux/app/
+./gradlew LinuxDeb       # .deb in build/linux/deb/
+./gradlew LinuxRpm       # .rpm in build/linux/rpm/
+./gradlew LinuxSnap      # .snap in build/linux/snap/
+./gradlew LinuxFlatpak   # .flatpak in build/linux/flatpak/
+./gradlew LinuxAll       # all of the above packages
+```
+Requires `jpackage` (included with JDK), `dpkg-deb`/`fakeroot` for `.deb`, `rpm-build` for `.rpm`, `snapcraft` for Snap, and `flatpak`/`flatpak-builder` with the `org.freedesktop.Platform` and `org.freedesktop.Sdk` runtimes for Flatpak. Use `-PsnapDestructive=true` to build the Snap directly on the host instead of using snapcraft's container provider.
+
 ## License
 
 MIT License — see [LICENSE](LICENSE).

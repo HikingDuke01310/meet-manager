@@ -152,3 +152,337 @@ tasks.register('WinZip', Zip) {
 tasks.named('Win') {
     finalizedBy 'WinZip'
 }
+// ========================================================
+// Linux packaging
+// ========================================================
+// Requirements on the Linux build machine:
+//   - JDK/jpackage (included with the JDK)
+//   - .deb: dpkg-deb and fakeroot
+//   - .rpm: rpm-build
+//   - Snap: snapcraft
+//   - Flatpak: flatpak, flatpak-builder, and the org.freedesktop.Platform/Sdk
+//     runtime matching flatpakRuntimeVersion (default 24.08).
+
+def linuxAppName = 'Free Meet Manager'
+def linuxPackageName = 'freemeetmanager'
+def linuxVersion = project.version.toString()
+def linuxVendor = 'Free Meet Manager'
+def linuxDescription = 'Free desktop app for managing swim meets'
+def linuxMaintainer = findProperty('linuxMaintainer')
+        ?: 'Free Meet Manager <freemeetmanager@example.com>'
+def linuxRpmLicense = findProperty('linuxRpmLicense') ?: 'MIT'
+def flatpakAppId = findProperty('flatpakAppId')
+        ?: 'io.github.hikingduke01310.FreeMeetManager'
+def flatpakRuntimeVersion = findProperty('flatpakRuntimeVersion') ?: '24.08'
+def snapName = 'free-meet-manager'
+def snapBase = findProperty('snapBase') ?: 'core24'
+
+def linuxArch = System.getProperty('os.arch')
+def flatpakArch = (linuxArch in ['aarch64', 'arm64']) ? 'aarch64'
+        : (linuxArch in ['amd64', 'x86_64']) ? 'x86_64' : linuxArch
+
+// Portable Linux application image used by the Snap and Flatpak tasks.
+tasks.register('Linux', Exec) {
+    dependsOn 'installDist'
+    group = 'distribution'
+    description = 'Build a portable Linux application image with jpackage.'
+
+    def destDir = layout.buildDirectory.dir('linux/app').get().asFile
+    def appDir = new File(destDir, linuxAppName)
+
+    doFirst {
+        delete appDir
+        destDir.mkdirs()
+    }
+
+    commandLine(
+            'jpackage',
+            '--type', 'app-image',
+            '--name', linuxAppName,
+            '--input', layout.buildDirectory
+            .dir("install/${project.name}/lib").get().asFile.absolutePath,
+            '--main-jar', tasks.jar.archiveFile.get().asFile.name,
+            '--main-class', application.mainClass.get(),
+            '--java-options', '--enable-native-access=ALL-UNNAMED',
+            '--app-version', linuxVersion,
+            '--vendor', linuxVendor,
+            '--description', linuxDescription,
+            '--dest', destDir.absolutePath
+    )
+}
+
+// Debian package (.deb)
+tasks.register('LinuxDeb', Exec) {
+    dependsOn 'installDist'
+    group = 'distribution'
+    description = 'Build a Linux .deb package with jpackage.'
+
+    def destDir = layout.buildDirectory.dir('linux/deb').get().asFile
+
+    doFirst {
+        delete destDir
+        destDir.mkdirs()
+    }
+
+    commandLine(
+            'jpackage',
+            '--type', 'deb',
+            '--name', linuxAppName,
+            '--input', layout.buildDirectory
+            .dir("install/${project.name}/lib").get().asFile.absolutePath,
+            '--main-jar', tasks.jar.archiveFile.get().asFile.name,
+            '--main-class', application.mainClass.get(),
+            '--java-options', '--enable-native-access=ALL-UNNAMED',
+            '--app-version', linuxVersion,
+            '--vendor', linuxVendor,
+            '--description', linuxDescription,
+            '--linux-package-name', linuxPackageName,
+            '--linux-deb-maintainer', linuxMaintainer,
+            '--linux-menu-group', 'Education;Sports;',
+            '--linux-app-category', 'education',
+            '--linux-shortcut',
+            '--dest', destDir.absolutePath
+    )
+}
+
+// RPM package (.rpm)
+tasks.register('LinuxRpm', Exec) {
+    dependsOn 'installDist'
+    group = 'distribution'
+    description = 'Build a Linux .rpm package with jpackage.'
+
+    def destDir = layout.buildDirectory.dir('linux/rpm').get().asFile
+
+    doFirst {
+        delete destDir
+        destDir.mkdirs()
+    }
+
+    commandLine(
+            'jpackage',
+            '--type', 'rpm',
+            '--name', linuxAppName,
+            '--input', layout.buildDirectory
+            .dir("install/${project.name}/lib").get().asFile.absolutePath,
+            '--main-jar', tasks.jar.archiveFile.get().asFile.name,
+            '--main-class', application.mainClass.get(),
+            '--java-options', '--enable-native-access=ALL-UNNAMED',
+            '--app-version', linuxVersion,
+            '--vendor', linuxVendor,
+            '--description', linuxDescription,
+            '--linux-package-name', linuxPackageName,
+            '--linux-rpm-license-type', linuxRpmLicense,
+            '--linux-menu-group', 'Education;Sports;',
+            '--linux-app-category', 'education',
+            '--linux-shortcut',
+            '--dest', destDir.absolutePath
+    )
+}
+
+// Snap image (.snap) built with snapcraft.
+// Use -PsnapDestructive=true to run snapcraft with --destructive-mode.
+tasks.register('LinuxSnap', Exec) {
+    dependsOn 'Linux'
+    group = 'distribution'
+    description = 'Build a Snap image with snapcraft.'
+
+    def snapProjectDir = layout.buildDirectory.dir('linux/snap/project').get().asFile
+    def snapOutputDir = layout.buildDirectory.dir('linux/snap').get().asFile
+    def snapSrcDir = new File(snapProjectDir, 'src')
+    snapProjectDir.mkdirs()
+    workingDir snapProjectDir
+
+    def snapArgs = ['snapcraft', 'pack']
+    if ((findProperty('snapDestructive') ?: 'false').toString().toBoolean()) {
+        snapArgs.add('--destructive-mode')
+    }
+    commandLine(snapArgs)
+
+    doFirst {
+        delete snapProjectDir, snapOutputDir
+        snapOutputDir.mkdirs()
+        snapSrcDir.mkdirs()
+
+        copy {
+            from new File(layout.buildDirectory.dir('linux/app').get().asFile, linuxAppName)
+            into snapSrcDir
+        }
+
+        def wrapper = new File(snapSrcDir, 'bin/free-meet-manager')
+        wrapper.parentFile.mkdirs()
+        wrapper.text = "#!/bin/sh\nexec \"\$SNAP/bin/${linuxAppName}\" \"\$@\"\n"
+        wrapper.setExecutable(true, false)
+
+        def guiDir = new File(snapProjectDir, 'snap/gui')
+        guiDir.mkdirs()
+        new File(guiDir, "${snapName}.desktop").text = """[Desktop Entry]
+Name=Free Meet Manager
+Comment=${linuxDescription}
+Exec=${snapName}
+Terminal=false
+Type=Application
+Categories=Education;Sports;
+"""
+
+        new File(snapProjectDir, 'snap/snapcraft.yaml').text = """name: ${snapName}
+base: ${snapBase}
+version: '${linuxVersion}'
+summary: ${linuxDescription}
+description: |
+  Free Meet Manager helps you run swim meets: manage events and athletes,
+  create heat sheets, enter results, and generate results sheets.
+grade: stable
+confinement: strict
+apps:
+  ${snapName}:
+    command: bin/free-meet-manager
+    extensions:
+      - gnome
+    plugs:
+      - home
+      - desktop
+      - desktop-legacy
+      - x11
+      - wayland
+      - unity7
+      - opengl
+      - removable-media
+parts:
+  app:
+    plugin: dump
+    source: src
+"""
+    }
+
+    doLast {
+        def snaps = fileTree(snapProjectDir).matching { include '*.snap' }.files
+        if (snaps.isEmpty()) {
+            throw new GradleException('snapcraft finished but no .snap file was produced.')
+        }
+        copy {
+            from snaps.first()
+            into snapOutputDir
+        }
+        logger.lifecycle("Snap created in ${snapOutputDir}")
+    }
+}
+
+// Flatpak image (.flatpak) built with flatpak-builder and flatpak.
+def flatpakDir = layout.buildDirectory.dir('linux/flatpak').get().asFile
+def flatpakProjectDir = new File(flatpakDir, 'project')
+def flatpakBuildDir = new File(flatpakDir, 'build')
+def flatpakRepoDir = new File(flatpakDir, 'repo')
+def flatpakManifest = new File(flatpakProjectDir, 'manifest.json')
+flatpakProjectDir.mkdirs()
+
+tasks.register('LinuxFlatpakBuild', Exec) {
+    dependsOn 'Linux'
+    group = 'distribution'
+    description = 'Build the Flatpak repository with flatpak-builder.'
+
+    workingDir flatpakProjectDir
+    commandLine(
+            'flatpak-builder',
+            '--force-clean',
+            '--disable-rofiles-fuse',
+            "--repo=${flatpakRepoDir.absolutePath}",
+            flatpakBuildDir.absolutePath,
+            flatpakManifest.absolutePath
+    )
+
+    doFirst {
+        delete flatpakProjectDir, flatpakBuildDir, flatpakRepoDir
+        def srcDir = new File(flatpakProjectDir, 'src')
+        srcDir.mkdirs()
+
+        copy {
+            from new File(layout.buildDirectory.dir('linux/app').get().asFile, linuxAppName)
+            into srcDir
+        }
+
+        def wrapper = new File(srcDir, 'freemeetmanager')
+        wrapper.text = "#!/bin/sh\nexec /app/freemeetmanager/bin/${linuxAppName} \"\$@\"\n"
+        wrapper.setExecutable(true, false)
+
+        new File(srcDir, "${flatpakAppId}.desktop").text = """[Desktop Entry]
+Name=Free Meet Manager
+Comment=${linuxDescription}
+Exec=freemeetmanager
+Terminal=false
+Type=Application
+Categories=Education;Sports;
+"""
+
+        def manifest = [
+                'app-id': flatpakAppId,
+                'runtime': 'org.freedesktop.Platform',
+                'runtime-version': flatpakRuntimeVersion,
+                'sdk': 'org.freedesktop.Sdk',
+                'command': 'freemeetmanager',
+                'finish-args': [
+                        '--share=ipc',
+                        '--socket=x11',
+                        '--socket=wayland',
+                        '--device=dri',
+                        '--filesystem=home',
+                        '--filesystem=/media',
+                        '--filesystem=/run/media',
+                        '--filesystem=/mnt'
+                ],
+                'modules': [[
+                        'name': 'freemeetmanager',
+                        'buildsystem': 'simple',
+                        'build-commands': [
+                                'mkdir -p /app/freemeetmanager',
+                                'cp -a . /app/freemeetmanager/',
+                                'install -Dm755 freemeetmanager /app/bin/freemeetmanager',
+                                "install -Dm644 ${flatpakAppId}.desktop /app/share/applications/${flatpakAppId}.desktop"
+                        ],
+                        'sources': [[
+                                'type': 'dir',
+                                'path': 'src'
+                        ]]
+                ]]
+        ]
+        flatpakManifest.text = groovy.json.JsonOutput.prettyPrint(
+                groovy.json.JsonOutput.toJson(manifest))
+    }
+}
+
+tasks.register('LinuxFlatpakBundle', Exec) {
+    dependsOn 'LinuxFlatpakBuild'
+    group = 'distribution'
+    description = 'Bundle the Flatpak repository into a .flatpak image.'
+
+    def outputFile = new File(flatpakDir, "Free-Meet-Manager-${linuxVersion}.flatpak")
+
+    commandLine(
+            'flatpak',
+            'build-bundle',
+            "--arch=${flatpakArch}",
+            flatpakRepoDir.absolutePath,
+            outputFile.absolutePath,
+            flatpakAppId,
+            'stable'
+    )
+
+    doFirst {
+        delete outputFile
+    }
+
+    doLast {
+        logger.lifecycle("Flatpak created: ${outputFile}")
+    }
+}
+
+tasks.register('LinuxFlatpak') {
+    dependsOn 'LinuxFlatpakBundle'
+    group = 'distribution'
+    description = 'Build a Flatpak .flatpak image.'
+}
+
+tasks.register('LinuxAll') {
+    dependsOn 'LinuxDeb', 'LinuxRpm', 'LinuxSnap', 'LinuxFlatpak'
+    group = 'distribution'
+    description = 'Build all Linux packages: .deb, .rpm, Snap, and Flatpak.'
+}
