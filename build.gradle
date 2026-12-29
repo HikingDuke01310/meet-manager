@@ -117,7 +117,7 @@ tasks.named('Mac') {
 
         commandLine(
                 'jpackage',
-                '--type', 'exe',
+                '--type', 'app-image',
                 '--name', winAppName,
                 '--input', layout.buildDirectory
                 .dir("install/${project.name}/lib").get().asFile.absolutePath,
