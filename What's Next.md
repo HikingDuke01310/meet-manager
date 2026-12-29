@@ -15,8 +15,10 @@
    2) Creating highlighted master heat sheets (by team)
    3) Creating per-team heat sheets
    4) Creating everything in 1 go
-10) ~~Windows App~~
-11) Linux App (.deb, .rpm, Snap, Flatpak, AppImage)
+10) Age calculator
+    1) Age-up date
+11) ~~Windows App~~
+12) Linux App (.deb, .rpm, Snap, Flatpak, AppImage)
 
 ## Low Priority:
 
