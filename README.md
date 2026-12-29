@@ -89,7 +89,7 @@ To run it, open `build\win\Free Meet Manager\Free Meet Manager.exe` (keep the `a
 ./gradlew LinuxFlatpak   # .flatpak in build/linux/flatpak/
 ./gradlew LinuxAll       # all of the above packages
 ```
-These tasks must run on Linux because `jpackage` cannot cross-build Linux packages from macOS or Windows. They fail immediately with a clear message on other operating systems.
+These tasks must run on Linux because `jpackage` cannot cross-build Linux packages from macOS or Windows. They fail immediately with a clear message on other operating systems. The jpackage `jlink` step passes `--ignore-modified-runtime`, which keeps Fedora's modified OpenJDK `conf/security/java.security` from failing the build.
 
 On Fedora:
 

@@ -42,6 +42,18 @@ application {
     applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
+// Keep jlink's default flags, and tolerate Linux distributions (such as
+// Fedora's OpenJDK packages) that modify conf/security/java.security in the
+// installed JDK. Without --ignore-modified-runtime, jpackage's jlink step
+// fails with "<path>/conf/security/java.security has been modified".
+def jpackageJlinkOptions = [
+        '--ignore-modified-runtime',
+        '--strip-native-commands',
+        '--strip-debug',
+        '--no-man-pages',
+        '--no-header-files'
+].join(' ')
+
 processResources {
     from('src') {
         include 'sun.svg'
@@ -77,6 +89,7 @@ tasks.register('Mac', Exec) {
             '--main-jar', mainJar,
             '--main-class', application.mainClass.get(),
             '--java-options', '--enable-native-access=ALL-UNNAMED',
+            '--jlink-options', jpackageJlinkOptions,
             '--dest', destDir.absolutePath
     )
 }
@@ -132,6 +145,7 @@ tasks.named('Mac') {
                 '--main-jar', winMainJar,
                 '--main-class', application.mainClass.get(),
                 '--java-options', '--enable-native-access=ALL-UNNAMED',
+                '--jlink-options', jpackageJlinkOptions,
                 '--dest', winDestDir.absolutePath
         )
     }
@@ -231,6 +245,7 @@ tasks.register('Linux', Exec) {
             '--main-jar', tasks.jar.archiveFile.get().asFile.name,
             '--main-class', application.mainClass.get(),
             '--java-options', '--enable-native-access=ALL-UNNAMED',
+            '--jlink-options', jpackageJlinkOptions,
             '--app-version', linuxVersion,
             '--vendor', linuxVendor,
             '--description', linuxDescription,
@@ -262,6 +277,7 @@ tasks.register('LinuxDeb', Exec) {
             '--main-jar', tasks.jar.archiveFile.get().asFile.name,
             '--main-class', application.mainClass.get(),
             '--java-options', '--enable-native-access=ALL-UNNAMED',
+            '--jlink-options', jpackageJlinkOptions,
             '--app-version', linuxVersion,
             '--vendor', linuxVendor,
             '--description', linuxDescription,
@@ -298,6 +314,7 @@ tasks.register('LinuxRpm', Exec) {
             '--main-jar', tasks.jar.archiveFile.get().asFile.name,
             '--main-class', application.mainClass.get(),
             '--java-options', '--enable-native-access=ALL-UNNAMED',
+            '--jlink-options', jpackageJlinkOptions,
             '--app-version', linuxVersion,
             '--vendor', linuxVendor,
             '--description', linuxDescription,
