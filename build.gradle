@@ -174,8 +174,9 @@ tasks.named('Win') {
 //   - .deb: dpkg-deb and fakeroot
 //   - .rpm: rpm-build
 //   - Snap: snapcraft
-//   - Flatpak: flatpak, flatpak-builder, and the org.freedesktop.Platform/Sdk
-//     runtime matching flatpakRuntimeVersion (default 24.08).
+//   - Flatpak: flatpak, flatpak-builder, and the org.freedesktop.Platform,
+//     org.freedesktop.Sdk, and org.freedesktop.Sdk.Extension.openjdk25 25.08
+//     runtimes/extensions used by manifest.json.
 
 def linuxAppName = 'Free Meet Manager'
 def linuxPackageName = 'freemeetmanager'
@@ -187,7 +188,6 @@ def linuxMaintainer = findProperty('linuxMaintainer')
 def linuxRpmLicense = findProperty('linuxRpmLicense') ?: 'MIT'
 def flatpakAppId = findProperty('flatpakAppId')
         ?: 'io.github.hikingduke01310.FreeMeetManager'
-def flatpakRuntimeVersion = findProperty('flatpakRuntimeVersion') ?: '24.08'
 def snapName = 'free-meet-manager'
 def snapBase = findProperty('snapBase') ?: 'core24'
 
@@ -417,20 +417,20 @@ parts:
     }
 }
 
-// Flatpak image (.flatpak) built with flatpak-builder and flatpak.
+// Flatpak image (.flatpak) built from the repository's manifest.json with
+// flatpak-builder and flatpak. The manifest clones the GitHub repository and
+// builds the application inside the Flatpak sandbox with the OpenJDK 25 SDK
+// extension, so no host jpackage app-image is needed.
 def flatpakDir = layout.buildDirectory.dir('linux/flatpak').get().asFile
-def flatpakProjectDir = new File(flatpakDir, 'project')
 def flatpakBuildDir = new File(flatpakDir, 'build')
 def flatpakRepoDir = new File(flatpakDir, 'repo')
-def flatpakManifest = new File(flatpakProjectDir, 'manifest.json')
-flatpakProjectDir.mkdirs()
+def flatpakManifest = layout.projectDirectory.file('manifest.json').asFile
 
 tasks.register('LinuxFlatpakBuild', Exec) {
-    dependsOn 'Linux'
     group = 'distribution'
-    description = 'Build the Flatpak repository with flatpak-builder.'
+    description = 'Build the Flatpak repository from manifest.json with flatpak-builder.'
 
-    workingDir flatpakProjectDir
+    workingDir layout.projectDirectory.asFile
     commandLine(
             'flatpak-builder',
             '--force-clean',
@@ -442,62 +442,12 @@ tasks.register('LinuxFlatpakBuild', Exec) {
 
     doFirst {
         requireLinuxTools('LinuxFlatpakBuild', ['flatpak', 'flatpak-builder'],
-                'Install flatpak and flatpak-builder (Fedora: sudo dnf install flatpak flatpak-builder; Debian/Ubuntu: sudo apt-get install flatpak flatpak-builder), then install the org.freedesktop.Platform and org.freedesktop.Sdk runtimes for the configured runtime version.')
-        delete flatpakProjectDir, flatpakBuildDir, flatpakRepoDir
-        def srcDir = new File(flatpakProjectDir, 'src')
-        srcDir.mkdirs()
-
-        copy {
-            from new File(layout.buildDirectory.dir('linux/app').get().asFile, linuxAppName)
-            into srcDir
+                'Install flatpak and flatpak-builder (Fedora: sudo dnf install flatpak flatpak-builder; Debian/Ubuntu: sudo apt-get install flatpak flatpak-builder), then install org.freedesktop.Platform, org.freedesktop.Sdk, and org.freedesktop.Sdk.Extension.openjdk25 runtimes for the configured runtime version.')
+        if (!flatpakManifest.isFile()) {
+            throw new GradleException("Missing Flatpak manifest: ${flatpakManifest}")
         }
-
-        def wrapper = new File(srcDir, 'freemeetmanager')
-        wrapper.text = "#!/bin/sh\nexec /app/freemeetmanager/bin/${linuxAppName} \"\$@\"\n"
-        wrapper.setExecutable(true, false)
-
-        new File(srcDir, "${flatpakAppId}.desktop").text = """[Desktop Entry]
-Name=Free Meet Manager
-Comment=${linuxDescription}
-Exec=freemeetmanager
-Terminal=false
-Type=Application
-Categories=Education;Sports;
-"""
-
-        def manifest = [
-                'app-id': flatpakAppId,
-                'runtime': 'org.freedesktop.Platform',
-                'runtime-version': flatpakRuntimeVersion,
-                'sdk': 'org.freedesktop.Sdk',
-                'command': 'freemeetmanager',
-                'finish-args': [
-                        '--share=ipc',
-                        '--socket=x11',
-                        '--socket=wayland',
-                        '--device=dri',
-                        '--filesystem=home',
-                        '--filesystem=/media',
-                        '--filesystem=/run/media',
-                        '--filesystem=/mnt'
-                ],
-                'modules': [[
-                        'name': 'freemeetmanager',
-                        'buildsystem': 'simple',
-                        'build-commands': [
-                                'mkdir -p /app/freemeetmanager',
-                                'cp -a . /app/freemeetmanager/',
-                                'install -Dm755 freemeetmanager /app/bin/freemeetmanager',
-                                "install -Dm644 ${flatpakAppId}.desktop /app/share/applications/${flatpakAppId}.desktop"
-                        ],
-                        'sources': [[
-                                'type': 'dir',
-                                'path': 'src'
-                        ]]
-                ]]
-        ]
-        flatpakManifest.text = groovy.json.JsonOutput.prettyPrint(
-                groovy.json.JsonOutput.toJson(manifest))
+        flatpakDir.mkdirs()
+        delete flatpakBuildDir, flatpakRepoDir
     }
 }
 
