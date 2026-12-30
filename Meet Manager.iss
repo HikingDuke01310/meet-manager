@@ -2,9 +2,9 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 ; Non-commercial use only.
 
-#define MyAppName "Meet Manager"
-#define MyAppVersion "Indev-0.2"
-#define MyAppExeName "MyProg-x64.exe"
+#define MyAppName "Free Meet Manager"
+#define MyAppVersion "Indev-0.4"
+#define MyAppExeName "Free Meet Manager.exe"
 #define MyAppAssocName MyAppName + " File"
 #define MyAppAssocExt ".swim"
 #define MyAppAssocKey StringChange(MyAppAssocName, " ", "") + MyAppAssocExt
@@ -43,8 +43,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "C:\Program Files\Inno Setup 7\Examples\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "C:\Users\MyUser\Desktop\meet-manager\build\win\Free Meet Manager\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "PATH\TO\meet-manager\build\win\Free Meet Manager\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files.
 
 [Registry]
