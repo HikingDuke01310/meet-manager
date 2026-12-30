@@ -1,0 +1,71 @@
+{
+  "app-id": "io.github.hikingduke01310.FreeMeetManager",
+  "branch": "stable",
+  "runtime": "org.freedesktop.Platform",
+  "runtime-version": "25.08",
+  "sdk": "org.freedesktop.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.openjdk25"
+  ],
+  "command": "freemeetmanager",
+  "finish-args": [
+    "--share=ipc",
+    "--socket=x11",
+    "--socket=wayland",
+    "--device=dri",
+    "--filesystem=home",
+    "--filesystem=/media",
+    "--filesystem=/run/media",
+    "--filesystem=/mnt",
+    "--env=PATH=/app/jre/bin:/app/bin:/usr/bin"
+  ],
+  "modules": [
+    {
+      "name": "openjdk",
+      "buildsystem": "simple",
+      "build-commands": [
+        "/usr/lib/sdk/openjdk25/install.sh"
+      ]
+    },
+    {
+      "name": "freemeetmanager",
+      "buildsystem": "simple",
+      "build-options": {
+        "env": {
+          "JAVA_HOME": "/usr/lib/sdk/openjdk25/jvm/openjdk-25",
+          "PATH": "/app/bin:/usr/bin:/usr/lib/sdk/openjdk25/bin",
+          "GRADLE_USER_HOME": "/tmp/gradle"
+        },
+        "build-args": [
+          "--share=network"
+        ]
+      },
+      "build-commands": [
+        "chmod +x gradlew",
+        "./gradlew --no-daemon --console=plain installDist",
+        "mkdir -p /app/share/meet-manager",
+        "cp -a build/install/Meet-Manager-1.0/lib /app/share/meet-manager/lib",
+        "install -Dm755 freemeetmanager /app/bin/freemeetmanager",
+        "install -Dm644 io.github.hikingduke01310.FreeMeetManager.desktop /app/share/applications/io.github.hikingduke01310.FreeMeetManager.desktop",
+        "install -Dm644 src/sun.svg /app/share/icons/hicolor/scalable/apps/io.github.hikingduke01310.FreeMeetManager.svg"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/HikingDuke01310/meet-manager.git",
+          "branch": "main"
+        },
+        {
+          "type": "inline",
+          "dest-filename": "freemeetmanager",
+          "contents": "#!/bin/sh\nexec /app/jre/bin/java --enable-native-access=ALL-UNNAMED -cp '/app/share/meet-manager/lib/*' Main \"$@\"\n"
+        },
+        {
+          "type": "inline",
+          "dest-filename": "io.github.hikingduke01310.FreeMeetManager.desktop",
+          "contents": "[Desktop Entry]\nName=Free Meet Manager\nComment=Free desktop app for managing swim meets\nExec=freemeetmanager\nIcon=io.github.hikingduke01310.FreeMeetManager\nTerminal=false\nType=Application\nCategories=Education;Sports;\n"
+        }
+      ]
+    }
+  ]
+}
