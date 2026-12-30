@@ -174,9 +174,9 @@ tasks.named('Win') {
 //   - .deb: dpkg-deb and fakeroot
 //   - .rpm: rpm-build
 //   - Snap: snapcraft
-//   - Flatpak: flatpak, flatpak-builder, and the org.freedesktop.Platform,
-//     org.freedesktop.Sdk, and org.freedesktop.Sdk.Extension.openjdk25 25.08
-//     runtimes/extensions used by manifest.json.
+//   - Flatpak: flatpak, flatpak-builder, and the org.freedesktop.Platform and
+//     org.freedesktop.Sdk 24.08 runtimes. manifest.json downloads Temurin 25
+//     for building and running the app inside the Flatpak.
 
 def linuxAppName = 'Free Meet Manager'
 def linuxPackageName = 'freemeetmanager'
@@ -418,9 +418,9 @@ parts:
 }
 
 // Flatpak image (.flatpak) built from the repository's manifest.json with
-// flatpak-builder and flatpak. The manifest clones the GitHub repository and
-// builds the application inside the Flatpak sandbox with the OpenJDK 25 SDK
-// extension, so no host jpackage app-image is needed.
+// flatpak-builder and flatpak. The manifest clones the GitHub repository,
+// downloads Temurin JDK 25, and builds the application inside the Flatpak
+// sandbox, so no host jpackage app-image is needed.
 def flatpakDir = layout.buildDirectory.dir('linux/flatpak').get().asFile
 def flatpakBuildDir = new File(flatpakDir, 'build')
 def flatpakRepoDir = new File(flatpakDir, 'repo')
@@ -442,7 +442,7 @@ tasks.register('LinuxFlatpakBuild', Exec) {
 
     doFirst {
         requireLinuxTools('LinuxFlatpakBuild', ['flatpak', 'flatpak-builder'],
-                'Install flatpak and flatpak-builder (Fedora: sudo dnf install flatpak flatpak-builder; Debian/Ubuntu: sudo apt-get install flatpak flatpak-builder), then install org.freedesktop.Platform, org.freedesktop.Sdk, and org.freedesktop.Sdk.Extension.openjdk25 runtimes for the configured runtime version.')
+                'Install flatpak and flatpak-builder (Fedora: sudo dnf install flatpak flatpak-builder; Debian/Ubuntu: sudo apt-get install flatpak flatpak-builder), then install the org.freedesktop.Platform and org.freedesktop.Sdk 24.08 runtimes.')
         if (!flatpakManifest.isFile()) {
             throw new GradleException("Missing Flatpak manifest: ${flatpakManifest}")
         }

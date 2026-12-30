@@ -2,11 +2,8 @@
   "app-id": "io.github.hikingduke01310.FreeMeetManager",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
-  "runtime-version": "25.08",
+  "runtime-version": "24.08",
   "sdk": "org.freedesktop.Sdk",
-  "sdk-extensions": [
-    "org.freedesktop.Sdk.Extension.openjdk25"
-  ],
   "command": "freemeetmanager",
   "finish-args": [
     "--share=ipc",
@@ -24,7 +21,28 @@
       "name": "openjdk",
       "buildsystem": "simple",
       "build-commands": [
-        "/usr/lib/sdk/openjdk25/install.sh"
+        "mkdir -p /app/jre",
+        "tar xf jdk.tar.gz --strip-components=1 -C /app/jre"
+      ],
+      "sources": [
+        {
+          "type": "file",
+          "only-arches": [
+            "x86_64"
+          ],
+          "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz",
+          "sha256": "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0",
+          "dest-filename": "jdk.tar.gz"
+        },
+        {
+          "type": "file",
+          "only-arches": [
+            "aarch64"
+          ],
+          "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_aarch64_linux_hotspot_25.0.5.1_2.tar.gz",
+          "sha256": "c37879e0d08eeb1baa69fcbb7758cd455b7b1c0ceab1e2a136ccb1713c530984",
+          "dest-filename": "jdk.tar.gz"
+        }
       ]
     },
     {
@@ -32,8 +50,8 @@
       "buildsystem": "simple",
       "build-options": {
         "env": {
-          "JAVA_HOME": "/usr/lib/sdk/openjdk25/jvm/openjdk-25",
-          "PATH": "/app/bin:/usr/bin:/usr/lib/sdk/openjdk25/bin",
+          "JAVA_HOME": "/app/jre",
+          "PATH": "/app/jre/bin:/app/bin:/usr/bin",
           "GRADLE_USER_HOME": "/tmp/gradle"
         },
         "build-args": [
@@ -45,6 +63,7 @@
         "./gradlew --no-daemon --console=plain installDist",
         "mkdir -p /app/share/meet-manager",
         "cp -a build/install/Meet-Manager-1.0/lib /app/share/meet-manager/lib",
+        "rm -rf /app/jre/jmods /app/jre/include /app/jre/lib/src.zip /app/jre/lib/ct.sym /app/jre/man",
         "install -Dm755 freemeetmanager /app/bin/freemeetmanager",
         "install -Dm644 io.github.hikingduke01310.FreeMeetManager.desktop /app/share/applications/io.github.hikingduke01310.FreeMeetManager.desktop",
         "install -Dm644 src/sun.svg /app/share/icons/hicolor/scalable/apps/io.github.hikingduke01310.FreeMeetManager.svg"

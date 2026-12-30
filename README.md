@@ -97,7 +97,7 @@ On Fedora:
 sudo dnf install rpm-build desktop-file-utils dpkg fakeroot flatpak flatpak-builder
 sudo snap install snapcraft --classic
 flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
-flatpak install --user -y flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 org.freedesktop.Sdk.Extension.openjdk25//25.08
+flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
 ```
 
 On Debian/Ubuntu:
@@ -106,12 +106,12 @@ On Debian/Ubuntu:
 sudo apt-get install fakeroot desktop-file-utils rpm flatpak flatpak-builder
 sudo snap install snapcraft --classic
 sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-sudo flatpak install -y flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 org.freedesktop.Sdk.Extension.openjdk25//25.08
+sudo flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
 ```
 
 Use `-PsnapDestructive=true` to build the Snap directly on the host instead of using snapcraft's container provider.
 
-The Flatpak build uses the checked-in `manifest.json`, which clones the GitHub `main` branch and builds the app inside the Flatpak sandbox with the OpenJDK 25 SDK extension. Push your changes before running `./gradlew LinuxFlatpak` so the Flatpak includes them. You can also build it directly:
+The Flatpak build uses the checked-in `manifest.json`, which clones the GitHub `main` branch, downloads Temurin JDK 25, and builds the app inside the Flatpak sandbox against the `org.freedesktop.Platform`/`Sdk` 24.08 runtime. Push your changes before running `./gradlew LinuxFlatpak` so the Flatpak includes them. You can also build it directly:
 
 ```bash
 flatpak-builder --force-clean --disable-rofiles-fuse --repo=repo build-dir manifest.json
